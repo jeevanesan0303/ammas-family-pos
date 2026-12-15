@@ -1,5 +1,5 @@
 import { INITIAL_CUSTOMERS } from '../data/mockData';
-import { generateLocalId, readLocal, writeLocal } from '../lib/localStore';
+import { generateLocalId, readLocalAsync, readLocal, writeLocal } from '../lib/localStore';
 import { Customer } from '../types';
 
 const KEY = 'customers';
@@ -35,7 +35,7 @@ const loadAll = (): Customer[] => readLocal<Customer[]>(KEY, INITIAL_CUSTOMERS);
 
 export const customerService = {
   async getAll(): Promise<Customer[]> {
-    return loadAll();
+    return readLocalAsync<Customer[]>(KEY, INITIAL_CUSTOMERS);
   },
 
   async getById(id: string): Promise<Customer> {

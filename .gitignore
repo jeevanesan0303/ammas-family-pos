@@ -40,3 +40,7 @@ offline-modules.txt
 offline-billing-source.txt
 
 /cloudflare-deployment-source.txt
+
+# Temporary performance source exports
+pos-performance-services.txt
+pos-performance-source.txt

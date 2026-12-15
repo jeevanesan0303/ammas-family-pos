@@ -1,4 +1,4 @@
-import { api } from '../lib/localStore';
+import { apiAsync } from '../lib/localStore';
 
 import type {
   CreateEmployeeInput,
@@ -19,8 +19,7 @@ function request<T>(
   input?: object
 ): Promise<T> {
 
-  return Promise.resolve(
-    api<T>(
+  return apiAsync<T>(
       'staff/manage',
       'POST',
       {
@@ -28,7 +27,6 @@ function request<T>(
         id,
         input
       }
-    )
   );
 }
 

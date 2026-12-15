@@ -1,5 +1,5 @@
 import { INITIAL_ORDERS } from '../data/mockData';
-import { readLocal, writeLocal } from '../lib/localStore';
+import { readLocalAsync, readLocal, writeLocal } from '../lib/localStore';
 import { orderEditTotals, validateOrderEdit } from '../utils/orderEdit';
 import {
   CreateOrderInput,
@@ -15,7 +15,7 @@ const KEY = 'orders';
 const loadAll = (): Order[] => readLocal<Order[]>(KEY, INITIAL_ORDERS);
 
 export const getOrders = async (_products: Product[]): Promise<Order[]> => {
-  return [...loadAll()].sort(
+  return [...await readLocalAsync<Order[]>(KEY, INITIAL_ORDERS)].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
 };

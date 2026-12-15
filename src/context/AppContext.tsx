@@ -443,8 +443,8 @@ const migrateRestaurantSettings = (
 
   const oldRestaurantNames = [
     'Kaanthaaram TEA',
-    'à®•à®¾à®¨à¯à®¤à®¾à®°à®®à¯ TEA',
-    'Ã Â®â€¢Ã Â®Â¾Ã Â®Â¨Ã Â¯Ã Â®Â¤Ã Â®Â¾Ã Â®Â°Ã Â®Â®Ã Â¯ TEA',
+    'Ã Â®â€¢Ã Â®Â¾Ã Â®Â¨Ã Â¯ÂÃ Â®Â¤Ã Â®Â¾Ã Â®Â°Ã Â®Â®Ã Â¯Â TEA',
+    'ÃƒÂ Ã‚Â®Ã¢â‚¬Â¢ÃƒÂ Ã‚Â®Ã‚Â¾ÃƒÂ Ã‚Â®Ã‚Â¨ÃƒÂ Ã‚Â¯ÃƒÂ Ã‚Â®Ã‚Â¤ÃƒÂ Ã‚Â®Ã‚Â¾ÃƒÂ Ã‚Â®Ã‚Â°ÃƒÂ Ã‚Â®Ã‚Â®ÃƒÂ Ã‚Â¯ TEA',
     'Amma Family Resturant',
   ];
 
@@ -779,7 +779,21 @@ useEffect(() => {
     localStorage.setItem('amma_family_pos_cashier_permissions', JSON.stringify(cashierPermissions));
   }, [cashierPermissions]);
   // useEffect(() => setStored('settings', settings), [settings]);
-  useEffect(() => { if(currentUser && !offlineMode) { try { setHeldOrders(readLocal('held_orders', [])); setNotifications(readLocal('notifications', [])); } catch (error) { console.error(error); } } }, [currentUser?.id, offlineMode]);
+  useEffect(() => {
+    if (!currentUser || offlineMode) return;
+    const controller = new AbortController();
+    void Promise.all([
+      readLocalAsync<HeldOrder[]>('held_orders', [], controller.signal),
+      readLocalAsync<NotificationItem[]>('notifications', [], controller.signal),
+    ]).then(([held, notices]) => {
+      if (controller.signal.aborted) return;
+      setHeldOrders(held);
+      setNotifications(notices);
+    }).catch(error => {
+      if (!controller.signal.aborted) console.error(error);
+    });
+    return () => controller.abort();
+  }, [currentUser?.id, offlineMode]);
 
   // Restore the server-side session without blocking the browser.
   useEffect(() => {
@@ -1097,7 +1111,7 @@ useEffect(() => {
     /**
      * Supports both date formats:
      * YYYY-MM-DD date format
-     * DD-MM-YYYY â€” existing frontend format
+     * DD-MM-YYYY Ã¢â‚¬â€ existing frontend format
      */
     const parseOfferDate = (dateValue: string): Date | null => {
       if (!dateValue) return null;
@@ -1656,12 +1670,12 @@ const deleteCategory = async (
   };
 
   useEffect(() => {
-    if (currentUser && !offlineMode && products.length > 0) {
+    if (currentUser && !offlineMode) {
       void refreshOrders().catch(console.error);
     } else if (!currentUser) {
       setOrders([]);
     }
-  }, [currentUser?.id, products.length, offlineMode]);
+  }, [currentUser?.id, offlineMode]);
 
   const updateOrder = async (
     orderNumber: string,
@@ -1748,7 +1762,7 @@ const deleteCategory = async (
   const refreshSuppliers = async (): Promise<void> => {
     setSuppliersLoading(true);
     try {
-      setSuppliers(readLocal<Supplier[]>('suppliers', INITIAL_SUPPLIERS));
+      setSuppliers(await readLocalAsync<Supplier[]>('suppliers', INITIAL_SUPPLIERS));
     } finally {
       setSuppliersLoading(false);
     }
@@ -2215,8 +2229,10 @@ useEffect(() => {
     try {
       setInventoryLoading(true);
 
-      const items = readLocal<InventoryItem[]>('inventory_items', []);
-      const movements = readLocal<InventoryMovement[]>('inventory_movements', []);
+      const [items, movements] = await Promise.all([
+        readLocalAsync<InventoryItem[]>('inventory_items', []),
+        readLocalAsync<InventoryMovement[]>('inventory_movements', []),
+      ]);
       setInventoryItems(items);
       setInventoryMovements(movements);
     } finally {

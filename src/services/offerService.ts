@@ -1,5 +1,5 @@
 import { INITIAL_OFFERS } from '../data/mockData';
-import { generateLocalId, readLocal, writeLocal } from '../lib/localStore';
+import { generateLocalId, readLocalAsync, readLocal, writeLocal } from '../lib/localStore';
 import { Offer } from '../types';
 
 const KEY = 'offers';
@@ -9,7 +9,7 @@ export type UpdateOfferInput = Partial<Omit<Offer, 'id'>>;
 
 const loadAll = (): Offer[] => readLocal<Offer[]>(KEY, INITIAL_OFFERS);
 
-export const getOffers = async (): Promise<Offer[]> => loadAll();
+export const getOffers = async (): Promise<Offer[]> => readLocalAsync<Offer[]>(KEY, INITIAL_OFFERS);
 
 export const createOffer = async (input: CreateOfferInput): Promise<Offer> => {
   const items = loadAll();

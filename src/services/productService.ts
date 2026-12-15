@@ -1,5 +1,5 @@
 import { INITIAL_CATEGORIES, INITIAL_PRODUCTS } from '../data/mockData';
-import { generateLocalId, readLocal, writeLocal } from '../lib/localStore';
+import { generateLocalId, readLocalAsync, readLocal, writeLocal } from '../lib/localStore';
 import { Category, Product } from '../types';
 
 const KEY = 'products';
@@ -51,7 +51,7 @@ const resolveCategoryName = (categoryIdOrName: string): string => {
 
 export const productService = {
   async getAll(): Promise<Product[]> {
-    return loadAll();
+    return readLocalAsync<Product[]>(KEY, INITIAL_PRODUCTS);
   },
 
   async getById(id: string): Promise<Product> {
