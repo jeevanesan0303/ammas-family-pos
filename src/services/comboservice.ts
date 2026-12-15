@@ -1,5 +1,5 @@
 import { INITIAL_COMBOS } from '../data/mockData';
-import { generateLocalId, readLocal, writeLocal } from '../lib/localStore';
+import { generateLocalId, readLocalAsync, readLocal, writeLocal } from '../lib/localStore';
 import { ComboOffer } from '../types';
 
 const KEY = 'combos';
@@ -9,7 +9,7 @@ export type UpdateComboInput = Partial<Omit<ComboOffer, 'id'>>;
 
 const loadAll = (): ComboOffer[] => readLocal<ComboOffer[]>(KEY, INITIAL_COMBOS);
 
-export const getCombos = async (): Promise<ComboOffer[]> => loadAll();
+export const getCombos = async (): Promise<ComboOffer[]> => readLocalAsync<ComboOffer[]>(KEY, INITIAL_COMBOS);
 
 export const createCombo = async (input: CreateComboInput): Promise<ComboOffer> => {
   const items = loadAll();

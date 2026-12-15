@@ -1,12 +1,12 @@
 import { DEFAULT_SETTINGS } from '../data/mockData';
-import { readLocal, writeLocal } from '../lib/localStore';
+import { readLocalAsync, readLocal, writeLocal } from '../lib/localStore';
 import { StoreSettings } from '../types';
 
 const KEY = 'store_settings';
 
 export const settingsService = {
   async get(): Promise<StoreSettings> {
-    return readLocal<StoreSettings>(KEY, DEFAULT_SETTINGS);
+    return readLocalAsync<StoreSettings>(KEY, DEFAULT_SETTINGS);
   },
 
   async update(input: StoreSettings): Promise<StoreSettings> {

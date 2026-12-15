@@ -1,5 +1,5 @@
 import { INITIAL_SALARIES } from '../data/mockData';
-import { generateLocalId, readLocal, writeLocal } from '../lib/localStore';
+import { generateLocalId, readLocalAsync, readLocal, writeLocal } from '../lib/localStore';
 import { CreateSalaryInput, SalaryRecord, UpdateSalaryInput } from '../types';
 
 const KEY = 'salaries';
@@ -8,7 +8,7 @@ const loadAll = (): SalaryRecord[] => readLocal<SalaryRecord[]>(KEY, INITIAL_SAL
 
 export const salaryService = {
   async getAll(): Promise<SalaryRecord[]> {
-    return [...loadAll()].sort((a, b) => b.date.localeCompare(a.date));
+    return [...await readLocalAsync<SalaryRecord[]>(KEY, INITIAL_SALARIES)].sort((a, b) => b.date.localeCompare(a.date));
   },
 
   async create(input: CreateSalaryInput): Promise<SalaryRecord> {

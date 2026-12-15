@@ -1,5 +1,5 @@
 import { INITIAL_EXPENSES } from '../data/mockData';
-import { generateLocalId, readLocal, writeLocal } from '../lib/localStore';
+import { generateLocalId, readLocalAsync, readLocal, writeLocal } from '../lib/localStore';
 import { CreateExpenseInput, Expense, UpdateExpenseInput } from '../types';
 
 const KEY = 'expenses';
@@ -8,7 +8,7 @@ const loadAll = (): Expense[] => readLocal<Expense[]>(KEY, INITIAL_EXPENSES);
 
 export const expenseService = {
   async getAll(): Promise<Expense[]> {
-    return loadAll();
+    return readLocalAsync<Expense[]>(KEY, INITIAL_EXPENSES);
   },
 
   async create(input: CreateExpenseInput): Promise<Expense> {

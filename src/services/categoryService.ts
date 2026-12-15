@@ -1,5 +1,5 @@
 import { INITIAL_CATEGORIES } from '../data/mockData';
-import { generateLocalId, readLocal, writeLocal } from '../lib/localStore';
+import { generateLocalId, readLocalAsync, readLocal, writeLocal } from '../lib/localStore';
 import { Category } from '../types';
 
 const KEY = 'categories';
@@ -20,7 +20,7 @@ const loadAll = (): Category[] => readLocal<Category[]>(KEY, INITIAL_CATEGORIES)
 
 export const categoryService = {
   async getAll(): Promise<Category[]> {
-    return [...loadAll()].sort((a, b) => a.name.localeCompare(b.name));
+    return [...await readLocalAsync<Category[]>(KEY, INITIAL_CATEGORIES)].sort((a, b) => a.name.localeCompare(b.name));
   },
 
   async getById(id: string): Promise<Category> {
