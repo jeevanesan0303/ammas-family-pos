@@ -38,3 +38,5 @@ Thumbs.db
 # Temporary source exports
 offline-modules.txt
 offline-billing-source.txt
+
+/cloudflare-deployment-source.txt
