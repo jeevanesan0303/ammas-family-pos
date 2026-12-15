@@ -1,0 +1,40 @@
+﻿# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+coverage/
+.vite/
+.wrangler/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+
+# Logs
+*.log
+logs/
+
+# Database backups
+*.dump
+*.backup
+backups/
+
+# Archives
+*.zip
+*.7z
+*.tar.gz
+
+# Local development
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Temporary source exports
+offline-modules.txt
+offline-billing-source.txt

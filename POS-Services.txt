@@ -1,0 +1,1160 @@
+﻿
+========================================
+FILE: categoryService.ts
+========================================
+
+import { INITIAL_CATEGORIES } from '../data/mockData';
+import { generateLocalId, readLocal, writeLocal } from '../lib/localStore';
+import { Category } from '../types';
+
+const KEY = 'categories';
+
+export interface CategoryCreateInput {
+  name: string;
+  description: string;
+  image: string;
+}
+
+export interface CategoryUpdateInput {
+  name?: string;
+  description?: string;
+  image?: string;
+}
+
+const loadAll = (): Category[] => readLocal<Category[]>(KEY, INITIAL_CATEGORIES);
+
+export const categoryService = {
+  async getAll(): Promise<Category[]> {
+    return [...loadAll()].sort((a, b) => a.name.localeCompare(b.name));
+  },
+
+  async getById(id: string): Promise<Category> {
+    if (!id) throw new Error('Category ID is required.');
+    const found = loadAll().find((c) => c.id === id);
+    if (!found) throw new Error('Category not found.');
+    return found;
+  },
+
+  async create(input: CategoryCreateInput): Promise<Category> {
+    const items = loadAll();
+    const trimmedName = input.name.trim();
+    if (items.some((c) => c.name.toLowerCase() === trimmedName.toLowerCase())) {
+      throw new Error('A category with this name already exists.');
+    }
+    const now = new Date().toISOString();
+    const created: Category = {
+      id: generateLocalId('cat'),
+      name: trimmedName,
+      description: input.description.trim(),
+      image: input.image || '',
+      productsCount: 0,
+      status: 'Active',
+      createdAt: now.slice(0, 10),
+      updatedAt: now,
+    };
+    writeLocal(KEY, [...items, created]);
+    return created;
+  },
+
+  async update(id: string, input: CategoryUpdateInput): Promise<Category> {
+    const items = loadAll();
+    const idx = items.findIndex((c) => c.id === id);
+    if (idx === -1) throw new Error('Category not found.');
+
+    const updated: Category = {
+      ...items[idx],
+      ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+      ...(input.description !== undefined ? { description: input.description.trim() } : {}),
+      ...(input.image !== undefined ? { image: input.image } : {}),
+      updatedAt: new Date().toISOString(),
+    };
+    const next = [...items];
+    next[idx] = updated;
+    writeLocal(KEY, next);
+    return updated;
+  },
+
+  async remove(id: string): Promise<void> {
+    const items = loadAll();
+    writeLocal(KEY, items.filter((c) => c.id !== id));
+  },
+};
+
+========================================
+FILE: productService.ts
+========================================
+
+import { INITIAL_CATEGORIES, INITIAL_PRODUCTS } from '../data/mockData';
+import { generateLocalId, readLocal, writeLocal } from '../lib/localStore';
+import { Category, Product } from '../types';
+
+const KEY = 'products';
+const CAT_KEY = 'categories';
+
+export interface ProductCreateInput {
+  name: string;
+  categoryId: string;
+  description: string;
+  price: number;
+  purchasePrice?: number;
+  stock?: number;
+  lowStockAlert?: number;
+  image: string;
+  barcode?: string;
+  sku?: string;
+  tax?: number;
+  unit?: string;
+  status?: Product['status'];
+  isStockItem?: boolean;
+}
+
+export interface ProductUpdateInput {
+  name?: string;
+  categoryId?: string;
+  description?: string;
+  price?: number;
+  purchasePrice?: number;
+  stock?: number;
+  lowStockAlert?: number;
+  image?: string;
+  barcode?: string;
+  sku?: string;
+  tax?: number;
+  unit?: string;
+  status?: Product['status'];
+  isStockItem?: boolean;
+}
+
+const loadAll = (): Product[] => readLocal<Product[]>(KEY, INITIAL_PRODUCTS);
+
+const resolveCategoryName = (categoryIdOrName: string): string => {
+  const categories = readLocal<Category[]>(CAT_KEY, INITIAL_CATEGORIES);
+  const match = categories.find(
+    (c) => c.id === categoryIdOrName || c.name.toLowerCase() === categoryIdOrName.toLowerCase()
+  );
+  return match ? match.name : categoryIdOrName || 'General';
+};
+
+export const productService = {
+  async getAll(): Promise<Product[]> {
+    return loadAll();
+  },
+
+  async getById(id: string): Promise<Product> {
+    const found = loadAll().find((p) => p.id === id);
+    if (!found) throw new Error('Product not found.');
+    return found;
+  },
+
+  async create(input: ProductCreateInput): Promise<Product> {
+    const items = loadAll();
+    const now = new Date().toISOString();
+    const created: Product = {
+      id: generateLocalId('prod'),
+      name: input.name.trim(),
+      category: resolveCategoryName(input.categoryId),
+      categoryId: input.categoryId,
+      price: Number(input.price),
+      purchasePrice: Number(input.purchasePrice ?? 0),
+      stock: Number(input.stock ?? 0),
+      lowStockAlert: Number(input.lowStockAlert ?? 0),
+      image: input.image || '',
+      barcode: input.barcode?.trim() || '',
+      sku: input.sku?.trim() || '',
+      description: input.description.trim(),
+      tax: Number(input.tax ?? 0),
+      unit: input.unit?.trim() || 'Item',
+      status: input.status ?? 'Active',
+      isStockItem: input.isStockItem ?? false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    writeLocal(KEY, [created, ...items]);
+    return created;
+  },
+
+  async update(id: string, input: ProductUpdateInput): Promise<Product> {
+    const items = loadAll();
+    const idx = items.findIndex((p) => p.id === id);
+    if (idx === -1) throw new Error('Product not found.');
+
+    const updated: Product = {
+      ...items[idx],
+      ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+      ...(input.categoryId !== undefined
+        ? { categoryId: input.categoryId, category: resolveCategoryName(input.categoryId) }
+        : {}),
+      ...(input.description !== undefined ? { description: input.description.trim() } : {}),
+      ...(input.price !== undefined ? { price: Number(input.price) } : {}),
+      ...(input.purchasePrice !== undefined ? { purchasePrice: Number(input.purchasePrice) } : {}),
+      ...(input.stock !== undefined ? { stock: Number(input.stock) } : {}),
+      ...(input.lowStockAlert !== undefined ? { lowStockAlert: Number(input.lowStockAlert) } : {}),
+      ...(input.image !== undefined ? { image: input.image } : {}),
+      ...(input.barcode !== undefined ? { barcode: input.barcode.trim() } : {}),
+      ...(input.sku !== undefined ? { sku: input.sku.trim() } : {}),
+      ...(input.tax !== undefined ? { tax: Number(input.tax) } : {}),
+      ...(input.unit !== undefined ? { unit: input.unit.trim() } : {}),
+      ...(input.status !== undefined ? { status: input.status } : {}),
+      ...(input.isStockItem !== undefined ? { isStockItem: input.isStockItem } : {}),
+      updatedAt: new Date().toISOString(),
+    };
+    const next = [...items];
+    next[idx] = updated;
+    writeLocal(KEY, next);
+    return updated;
+  },
+
+  async remove(id: string): Promise<void> {
+    const items = loadAll();
+    writeLocal(KEY, items.filter((p) => p.id !== id));
+  },
+};
+
+========================================
+FILE: customerService.ts
+========================================
+
+import { INITIAL_CUSTOMERS } from '../data/mockData';
+import { generateLocalId, readLocal, writeLocal } from '../lib/localStore';
+import { Customer } from '../types';
+
+const KEY = 'customers';
+
+export interface CustomerCreateInput {
+  name: string;
+  mobile: string;
+  email?: string;
+  dob?: string;
+  gender?: string;
+  address?: string;
+  photo?: string;
+  status: 'Active' | 'Inactive';
+  notes?: string;
+}
+
+export interface CustomerUpdateInput {
+  name?: string;
+  mobile?: string;
+  email?: string;
+  dob?: string;
+  gender?: string;
+  address?: string;
+  photo?: string;
+  walletBalance?: number;
+  totalOrders?: number;
+  totalSpent?: number;
+  status?: 'Active' | 'Inactive';
+  notes?: string;
+}
+
+const loadAll = (): Customer[] => readLocal<Customer[]>(KEY, INITIAL_CUSTOMERS);
+
+export const customerService = {
+  async getAll(): Promise<Customer[]> {
+    return loadAll();
+  },
+
+  async getById(id: string): Promise<Customer> {
+    const found = loadAll().find((c) => c.id === id);
+    if (!found) throw new Error('Customer not found.');
+    return found;
+  },
+
+  async create(input: CustomerCreateInput): Promise<Customer> {
+    const items = loadAll();
+    const now = new Date().toISOString();
+    const created: Customer = {
+      id: generateLocalId('cust'),
+      name: input.name.trim(),
+      mobile: input.mobile.trim(),
+      email: input.email?.trim() || undefined,
+      dob: input.dob || undefined,
+      gender: input.gender || undefined,
+      address: input.address?.trim() || undefined,
+      photo: input.photo || undefined,
+      walletBalance: 0,
+      totalOrders: 0,
+      totalSpent: 0,
+      status: input.status,
+      notes: input.notes?.trim() || undefined,
+      createdAt: now.slice(0, 10),
+      updatedAt: now,
+    };
+    writeLocal(KEY, [created, ...items]);
+    return created;
+  },
+
+  async update(id: string, input: CustomerUpdateInput): Promise<Customer> {
+    const items = loadAll();
+    const idx = items.findIndex((c) => c.id === id);
+    if (idx === -1) throw new Error('Customer not found.');
+
+    const updated: Customer = {
+      ...items[idx],
+      ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+      ...(input.mobile !== undefined ? { mobile: input.mobile.trim() } : {}),
+      ...(input.email !== undefined ? { email: input.email.trim() || undefined } : {}),
+      ...(input.dob !== undefined ? { dob: input.dob || undefined } : {}),
+      ...(input.gender !== undefined ? { gender: input.gender || undefined } : {}),
+      ...(input.address !== undefined ? { address: input.address.trim() || undefined } : {}),
+      ...(input.photo !== undefined ? { photo: input.photo || undefined } : {}),
+      ...(input.walletBalance !== undefined ? { walletBalance: Number(input.walletBalance) } : {}),
+      ...(input.totalOrders !== undefined ? { totalOrders: Number(input.totalOrders) } : {}),
+      ...(input.totalSpent !== undefined ? { totalSpent: Number(input.totalSpent) } : {}),
+      ...(input.status !== undefined ? { status: input.status } : {}),
+      ...(input.notes !== undefined ? { notes: input.notes.trim() || undefined } : {}),
+      updatedAt: new Date().toISOString(),
+    };
+    const next = [...items];
+    next[idx] = updated;
+    writeLocal(KEY, next);
+    return updated;
+  },
+
+  async remove(id: string): Promise<void> {
+    const items = loadAll();
+    writeLocal(KEY, items.filter((c) => c.id !== id));
+  },
+};
+
+========================================
+FILE: employeeService.ts
+========================================
+
+import { api } from '../lib/localStore';
+
+import type {
+  CreateEmployeeInput,
+  CreateEmployeeResult,
+  Employee,
+  SetEmployeeStatusResult,
+  UpdateEmployeeInput,
+  UpdateEmployeeResult,
+} from '../types';
+
+// ======================================================
+// STAFF API REQUEST
+// ======================================================
+
+function request<T>(
+  action: string,
+  id?: string,
+  input?: object
+): Promise<T> {
+
+  return Promise.resolve(
+    api<T>(
+      'staff/manage',
+      'POST',
+      {
+        action,
+        id,
+        input
+      }
+    )
+  );
+}
+
+// ======================================================
+// EMPLOYEE SERVICE
+// ======================================================
+
+export const employeeService = {
+
+  // GET ALL STAFF
+
+  async getAll(): Promise<Employee[]> {
+
+    return request<Employee[]>('list');
+  },
+
+  // CREATE STAFF
+
+  async create(
+    input: CreateEmployeeInput
+  ): Promise<CreateEmployeeResult> {
+
+    const {
+      password,
+      email,
+      ...profile
+    } = input;
+
+    if (input.userType === 'POS Access') {
+
+      if (!email?.trim()) {
+
+        throw new Error(
+          'Login email is required.'
+        );
+      }
+
+      if (
+        !password ||
+        password.length < 8
+      ) {
+
+        throw new Error(
+          'Password must contain at least 8 characters.'
+        );
+      }
+
+      return request<CreateEmployeeResult>(
+        'create',
+        undefined,
+        {
+          ...profile,
+          email: email.trim().toLowerCase(),
+          password
+        }
+      );
+    }
+
+    // Normal staff does not receive login credentials.
+
+    return request<CreateEmployeeResult>(
+      'create',
+      undefined,
+      {
+        ...profile,
+        userType: 'Normal',
+        permissions: []
+      }
+    );
+  },
+
+  // UPDATE STAFF
+
+  async update(
+    employeeId: string,
+    input: UpdateEmployeeInput
+  ): Promise<UpdateEmployeeResult> {
+
+    const {
+      salary: _salary,
+      newPassword,
+      ...profile
+    } = input;
+
+    if (
+      newPassword &&
+      newPassword.length < 8
+    ) {
+
+      throw new Error(
+        'Password must contain at least 8 characters.'
+      );
+    }
+
+    return request<UpdateEmployeeResult>(
+      'update',
+      employeeId,
+      {
+        ...profile,
+
+        ...(newPassword
+          ? { newPassword }
+          : {})
+      }
+    );
+  },
+
+  // ACTIVATE / DEACTIVATE STAFF
+
+  async setStatus(
+    employeeId: string,
+    status: Employee['status']
+  ): Promise<SetEmployeeStatusResult> {
+
+    return request<SetEmployeeStatusResult>(
+      'status',
+      employeeId,
+      {
+        status
+      }
+    );
+  },
+
+  // UPDATE STAFF PERMISSIONS
+
+  async updatePermissions(
+    employeeId: string,
+    permissions: string[]
+  ): Promise<SetEmployeeStatusResult> {
+
+    return request<SetEmployeeStatusResult>(
+      'permissions',
+      employeeId,
+      {
+        permissions
+      }
+    );
+  },
+};
+
+========================================
+FILE: offerService.ts
+========================================
+
+import { INITIAL_OFFERS } from '../data/mockData';
+import { generateLocalId, readLocal, writeLocal } from '../lib/localStore';
+import { Offer } from '../types';
+
+const KEY = 'offers';
+
+export type CreateOfferInput = Omit<Offer, 'id'>;
+export type UpdateOfferInput = Partial<Omit<Offer, 'id'>>;
+
+const loadAll = (): Offer[] => readLocal<Offer[]>(KEY, INITIAL_OFFERS);
+
+export const getOffers = async (): Promise<Offer[]> => loadAll();
+
+export const createOffer = async (input: CreateOfferInput): Promise<Offer> => {
+  const items = loadAll();
+  const created: Offer = {
+    ...input,
+    id: generateLocalId('offer'),
+    name: input.name.trim(),
+  };
+  writeLocal(KEY, [created, ...items]);
+  return created;
+};
+
+export const updateOfferById = async (
+  id: string,
+  input: UpdateOfferInput
+): Promise<Offer> => {
+  const items = loadAll();
+  const idx = items.findIndex((o) => o.id === id);
+  if (idx === -1) throw new Error('Offer not found.');
+
+  const updated: Offer = {
+    ...items[idx],
+    ...input,
+    ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+  };
+  const next = [...items];
+  next[idx] = updated;
+  writeLocal(KEY, next);
+  return updated;
+};
+
+export const deleteOfferById = async (id: string): Promise<void> => {
+  const items = loadAll();
+  writeLocal(KEY, items.filter((o) => o.id !== id));
+};
+
+========================================
+FILE: comboservice.ts
+========================================
+
+import { INITIAL_COMBOS } from '../data/mockData';
+import { generateLocalId, readLocal, writeLocal } from '../lib/localStore';
+import { ComboOffer } from '../types';
+
+const KEY = 'combos';
+
+export type CreateComboInput = Omit<ComboOffer, 'id'>;
+export type UpdateComboInput = Partial<Omit<ComboOffer, 'id'>>;
+
+const loadAll = (): ComboOffer[] => readLocal<ComboOffer[]>(KEY, INITIAL_COMBOS);
+
+export const getCombos = async (): Promise<ComboOffer[]> => loadAll();
+
+export const createCombo = async (input: CreateComboInput): Promise<ComboOffer> => {
+  const items = loadAll();
+  const created: ComboOffer = {
+    ...input,
+    id: generateLocalId('combo'),
+    name: input.name.trim(),
+  };
+  writeLocal(KEY, [created, ...items]);
+  return created;
+};
+
+export const updateComboById = async (
+  id: string,
+  input: UpdateComboInput
+): Promise<ComboOffer> => {
+  const items = loadAll();
+  const idx = items.findIndex((c) => c.id === id);
+  if (idx === -1) throw new Error('Combo deal not found.');
+
+  const updated: ComboOffer = {
+    ...items[idx],
+    ...input,
+    ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+  };
+  const next = [...items];
+  next[idx] = updated;
+  writeLocal(KEY, next);
+  return updated;
+};
+
+export const deleteComboById = async (id: string): Promise<void> => {
+  const items = loadAll();
+  writeLocal(KEY, items.filter((c) => c.id !== id));
+};
+
+========================================
+FILE: orderService.ts
+========================================
+
+import { INITIAL_ORDERS } from '../data/mockData';
+import { readLocal, writeLocal } from '../lib/localStore';
+import { orderEditTotals, validateOrderEdit } from '../utils/orderEdit';
+import {
+  CreateOrderInput,
+  Order,
+  OrderPaymentStatus,
+  OrderStatus,
+  Product,
+  UpdateOrderInput,
+} from '../types';
+
+const KEY = 'orders';
+
+const loadAll = (): Order[] => readLocal<Order[]>(KEY, INITIAL_ORDERS);
+
+export const getOrders = async (_products: Product[]): Promise<Order[]> => {
+  return [...loadAll()].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+};
+
+export const createOrder = async (
+  input: CreateOrderInput,
+  _products: Product[]
+): Promise<Order> => {
+  if (!input.items.length) {
+    throw new Error('The cart is empty.');
+  }
+
+  const orders = loadAll();
+  const now = new Date();
+  const subtotal = Math.round(
+    input.items.reduce(
+      (sum, item) => sum + Number(item.product.price) * Number(item.quantity),
+      0
+    ) * 100
+  ) / 100;
+  const discount = Math.round((Number(input.discount) || 0) * 100) / 100;
+  const taxable = Math.max(0, subtotal - discount);
+  const tax = Math.round(taxable * ((Number(input.taxPercentage) || 0) / 100) * 100) / 100;
+  const total = Math.round((taxable + tax) * 100) / 100;
+
+  const orderNumber = `ORD-${crypto.randomUUID()}`;
+
+  const created: Order = {
+    id: orderNumber,
+    customerId: input.customerId ?? null,
+    customerName: input.customerName?.trim() || 'Walk-in Customer',
+    customerPhone: input.customerPhone?.trim() || '',
+    cashierName: 'Staff',
+    items: input.items.map((item, idx) => ({
+      ...item,
+      itemId: item.itemId || `item-${Date.now()}-${idx}`,
+      productId: item.productId || item.product.id,
+    })),
+    subtotal,
+    discount,
+    tax,
+    total,
+    type: input.orderType,
+    status: 'Completed',
+    paymentMethod: input.paymentMethod,
+    paymentStatus: input.paymentStatus ?? 'Paid',
+    date: now.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    }),
+    time: now.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+    createdAt: now.toISOString(),
+    notes: input.notes?.trim() || undefined,
+  };
+
+  writeLocal(KEY, [created, ...orders]);
+  return created;
+};
+
+export const updateOrder = async (
+  orderNumber: string,
+  updates: UpdateOrderInput,
+  products: Product[]
+): Promise<Order> => {
+  validateOrderEdit(updates);
+  const orders = loadAll();
+  const idx = orders.findIndex((o) => o.id === orderNumber);
+  if (idx === -1) throw new Error('Order not found.');
+
+  const existing = orders[idx];
+  const editItems = updates.items ?? [];
+  const discount = Number(updates.discount ?? 0);
+  const totals = orderEditTotals(editItems, discount, updates.original ?? existing);
+
+  const updated: Order = {
+    ...existing,
+    customerName: updates.customerName.trim(),
+    customerPhone: updates.customerPhone?.trim() || '',
+    type: updates.orderType,
+    paymentMethod: updates.paymentMethod,
+    paymentStatus: updates.paymentStatus,
+    notes: updates.notes?.trim() || undefined,
+    items: editItems.map((line, i) => {
+      const matched = products.find((p) => p.id === line.productId);
+      const product: Product = matched
+        ? { ...matched, name: line.name }
+        : {
+            id: line.productId || `item-${i}`,
+            name: line.name,
+            category: 'General',
+            price: Number(line.price),
+            purchasePrice: 0,
+            stock: 0,
+            lowStockAlert: 0,
+            image: '',
+            barcode: '',
+            sku: '',
+            tax: 0,
+            unit: 'Item',
+            status: 'Active',
+          };
+      return {
+        itemId: line.itemId || `item-${Date.now()}-${i}`,
+        productId: line.productId,
+        product,
+        quantity: line.quantity,
+        price: Number(line.price),
+        notes: line.notes,
+      };
+    }),
+    subtotal: totals.subtotal,
+    discount,
+    tax: totals.tax,
+    total: totals.total,
+  };
+
+  const next = [...orders];
+  next[idx] = updated;
+  writeLocal(KEY, next);
+  return updated;
+};
+
+export const updateOrderStatus = async (
+  orderNumber: string,
+  status: OrderStatus
+): Promise<void> => {
+  const orders = loadAll();
+  writeLocal(
+    KEY,
+    orders.map((o) => (o.id === orderNumber ? { ...o, status } : o))
+  );
+};
+
+export const updateOrderPaymentStatus = async (
+  orderNumber: string,
+  status: OrderPaymentStatus
+): Promise<void> => {
+  const orders = loadAll();
+  writeLocal(
+    KEY,
+    orders.map((o) => (o.id === orderNumber ? { ...o, paymentStatus: status } : o))
+  );
+};
+
+export const deactivateOrder = async (orderNumber: string): Promise<void> => {
+  await updateOrderStatus(orderNumber, 'Cancelled');
+};
+
+export const restoreOrder = async (orderNumber: string): Promise<void> => {
+  await updateOrderStatus(orderNumber, 'Completed');
+};
+
+export const permanentlyDeleteOrder = async (orderNumber: string): Promise<void> => {
+  const orders = loadAll();
+  writeLocal(KEY, orders.filter((o) => o.id !== orderNumber));
+};
+
+========================================
+FILE: salaryService.ts
+========================================
+
+import { INITIAL_SALARIES } from '../data/mockData';
+import { generateLocalId, readLocal, writeLocal } from '../lib/localStore';
+import { CreateSalaryInput, SalaryRecord, UpdateSalaryInput } from '../types';
+
+const KEY = 'salaries';
+
+const loadAll = (): SalaryRecord[] => readLocal<SalaryRecord[]>(KEY, INITIAL_SALARIES);
+
+export const salaryService = {
+  async getAll(): Promise<SalaryRecord[]> {
+    return [...loadAll()].sort((a, b) => b.date.localeCompare(a.date));
+  },
+
+  async create(input: CreateSalaryInput): Promise<SalaryRecord> {
+    const items = loadAll();
+    const created: SalaryRecord = {
+      id: generateLocalId('sal'),
+      employeeId: input.employeeId,
+      employeeName: input.employeeName.trim(),
+      amount: Number(input.amount),
+      date: input.date,
+      notes: input.notes?.trim() || undefined,
+      createdBy: 'Admin',
+      createdAt: new Date().toISOString(),
+    };
+    writeLocal(KEY, [created, ...items]);
+    return created;
+  },
+
+  async update(id: string, input: UpdateSalaryInput): Promise<SalaryRecord> {
+    if (!id) throw new Error('Salary payment ID is required.');
+    if (!Number.isFinite(input.amount) || input.amount <= 0) {
+      throw new Error('Salary amount must be greater than zero.');
+    }
+    if (!input.date) throw new Error('Payment date is required.');
+
+    const items = loadAll();
+    const idx = items.findIndex((s) => s.id === id);
+    if (idx === -1) throw new Error('Salary record not found.');
+
+    const updated: SalaryRecord = {
+      ...items[idx],
+      amount: Number(input.amount),
+      date: input.date,
+      notes: input.notes?.trim() || undefined,
+    };
+    const next = [...items];
+    next[idx] = updated;
+    writeLocal(KEY, next);
+    return updated;
+  },
+
+  async remove(id: string): Promise<void> {
+    const items = loadAll();
+    writeLocal(KEY, items.filter((s) => s.id !== id));
+  },
+};
+
+========================================
+FILE: expenseService.ts
+========================================
+
+import { INITIAL_EXPENSES } from '../data/mockData';
+import { generateLocalId, readLocal, writeLocal } from '../lib/localStore';
+import { CreateExpenseInput, Expense, UpdateExpenseInput } from '../types';
+
+const KEY = 'expenses';
+
+const loadAll = (): Expense[] => readLocal<Expense[]>(KEY, INITIAL_EXPENSES);
+
+export const expenseService = {
+  async getAll(): Promise<Expense[]> {
+    return loadAll();
+  },
+
+  async create(input: CreateExpenseInput): Promise<Expense> {
+    const items = loadAll();
+    const created: Expense = {
+      id: generateLocalId('exp'),
+      category: input.category,
+      amount: Number(input.amount),
+      date: input.date,
+      notes: input.notes?.trim() || undefined,
+      createdAt: new Date().toISOString(),
+      addedBy: input.addedBy || 'Admin',
+    };
+    writeLocal(KEY, [created, ...items]);
+    return created;
+  },
+
+  async update(id: string, input: UpdateExpenseInput): Promise<Expense> {
+    const items = loadAll();
+    const idx = items.findIndex((e) => e.id === id);
+    if (idx === -1) throw new Error('Expense not found.');
+
+    const updated: Expense = {
+      ...items[idx],
+      ...(input.category !== undefined ? { category: input.category } : {}),
+      ...(input.amount !== undefined ? { amount: Number(input.amount) } : {}),
+      ...(input.date !== undefined ? { date: input.date } : {}),
+      ...(input.notes !== undefined ? { notes: input.notes?.trim() || undefined } : {}),
+    };
+    const next = [...items];
+    next[idx] = updated;
+    writeLocal(KEY, next);
+    return updated;
+  },
+
+  async remove(id: string): Promise<void> {
+    const items = loadAll();
+    writeLocal(KEY, items.filter((e) => e.id !== id));
+  },
+};
+
+========================================
+FILE: settingsService.ts
+========================================
+
+import { DEFAULT_SETTINGS } from '../data/mockData';
+import { readLocal, writeLocal } from '../lib/localStore';
+import { StoreSettings } from '../types';
+
+const KEY = 'store_settings';
+
+export const settingsService = {
+  async get(): Promise<StoreSettings> {
+    return readLocal<StoreSettings>(KEY, DEFAULT_SETTINGS);
+  },
+
+  async update(input: StoreSettings): Promise<StoreSettings> {
+    const updated: StoreSettings = {
+      ...input,
+      storeName: input.storeName.trim(),
+      address: input.address.trim(),
+      phone: input.phone.trim(),
+      email: input.email.trim().toLowerCase(),
+      logo: input.logo?.trim() || '',
+      banner: input.banner?.trim() || '',
+      receiptFooter: input.receiptFooter || 'Thank You! Visit Again',
+      printerName: input.printerName?.trim() || '',
+      receiptHeaderTitle: input.receiptHeaderTitle?.trim() || '',
+      receiptHeaderTagline: input.receiptHeaderTagline?.trim() || '',
+    };
+    writeLocal(KEY, updated);
+    return updated;
+  },
+};
+
+========================================
+FILE: salesSessionService.ts
+========================================
+
+import { INITIAL_ORDERS } from '../data/mockData';
+import { generateLocalId, readLocal, writeLocal } from '../lib/localStore';
+import type { Order, Product } from '../types';
+
+export const SALES_TIME_ZONE = 'Asia/Colombo';
+const SESSIONS_KEY = 'sales_sessions';
+
+export interface ClosingOrder {
+  record_id: string;
+  order_number: string;
+  created_at: string;
+  order_type: Order['type'];
+  payment_method: Order['paymentMethod'];
+  payment_status: Order['paymentStatus'];
+  subtotal: number;
+  discount: number;
+  tax: number;
+  total: number;
+}
+
+export interface ClosingSnapshot {
+  version: number;
+  timestamp_basis: string;
+  timezone: string;
+  captured_at: string;
+  completed_orders: number;
+  paid_orders: number;
+  pending_orders: number;
+  refunded_orders: number;
+  paid_revenue: number;
+  discount: number;
+  orders: ClosingOrder[];
+}
+
+export interface SalesSession {
+  id: string;
+  business_date: string;
+  opened_at: string;
+  closed_at: string | null;
+  opened_by: string;
+  closed_by: string | null;
+  closing_snapshot: ClosingSnapshot | null;
+}
+
+export const formatSalesTimestamp = (value: string): string =>
+  new Date(value).toLocaleString('en-GB', {
+    timeZone: SALES_TIME_ZONE,
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+
+export const sriLankaDate = (value: string): string => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: SALES_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(value));
+  const get = (type: string) => parts.find((part) => part.type === type)?.value || '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+};
+
+export const suggestedOpeningTime = (): string => {
+  const now = new Date();
+  let date = sriLankaDate(now.toISOString());
+  if (now.getTime() < new Date(`${date}T16:00:00+05:30`).getTime()) {
+    date = sriLankaDate(new Date(now.getTime() - 86400000).toISOString());
+  }
+  return `${date}T16:00`;
+};
+
+export const openingTimeToISO = (localValue: string): string => {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(localValue)) {
+    throw new Error('Choose a valid opening date and time.');
+  }
+  const parsed = new Date(`${localValue}:00+05:30`);
+  if (!Number.isFinite(parsed.getTime())) throw new Error('Invalid opening time.');
+  return parsed.toISOString();
+};
+
+export async function getSalesSessions(): Promise<SalesSession[]> {
+  const sessions = readLocal<SalesSession[]>(SESSIONS_KEY, []);
+  return [...sessions].sort(
+    (a, b) => new Date(b.opened_at).getTime() - new Date(a.opened_at).getTime()
+  );
+}
+
+export async function openSalesDay(localOpening: string): Promise<SalesSession> {
+  const sessions = readLocal<SalesSession[]>(SESSIONS_KEY, []);
+  if (sessions.some((s) => !s.closed_at)) {
+    throw new Error('A sales day is already open. Close it before opening a new one.');
+  }
+  const openedAt = openingTimeToISO(localOpening);
+  const session: SalesSession = {
+    id: generateLocalId('sess'),
+    business_date: sriLankaDate(openedAt),
+    opened_at: openedAt,
+    closed_at: null,
+    opened_by: 'Staff',
+    closed_by: null,
+    closing_snapshot: null,
+  };
+  writeLocal(SESSIONS_KEY, [session, ...sessions]);
+  return session;
+}
+
+export async function closeSalesDay(sessionId: string): Promise<SalesSession> {
+  const sessions = readLocal<SalesSession[]>(SESSIONS_KEY, []);
+  const idx = sessions.findIndex((s) => s.id === sessionId);
+  if (idx === -1) throw new Error('Sales session not found.');
+  const session = sessions[idx];
+  if (session.closed_at) throw new Error('This sales session is already closed.');
+
+  const closedAt = new Date().toISOString();
+  const orders = readLocal<Order[]>('orders', INITIAL_ORDERS).filter(
+    (o) =>
+      o.status === 'Completed' &&
+      o.createdAt >= session.opened_at &&
+      o.createdAt < closedAt
+  );
+
+  const snapshot: ClosingSnapshot = {
+    version: 1,
+    timestamp_basis: 'created_at',
+    timezone: SALES_TIME_ZONE,
+    captured_at: closedAt,
+    completed_orders: orders.length,
+    paid_orders: orders.filter((o) => o.paymentStatus === 'Paid').length,
+    pending_orders: orders.filter((o) => o.paymentStatus === 'Pending').length,
+    refunded_orders: orders.filter((o) => o.paymentStatus === 'Refunded').length,
+    paid_revenue: orders
+      .filter((o) => o.paymentStatus === 'Paid')
+      .reduce((sum, o) => sum + Number(o.total || 0), 0),
+    discount: orders.reduce((sum, o) => sum + Number(o.discount || 0), 0),
+    orders: orders.map((o) => ({
+      record_id: o.id,
+      order_number: o.id,
+      created_at: o.createdAt,
+      order_type: o.type,
+      payment_method: o.paymentMethod,
+      payment_status: o.paymentStatus,
+      subtotal: Number(o.subtotal),
+      discount: Number(o.discount),
+      tax: Number(o.tax),
+      total: Number(o.total),
+    })),
+  };
+
+  const updated: SalesSession = {
+    ...session,
+    closed_at: closedAt,
+    closed_by: 'Staff',
+    closing_snapshot: snapshot,
+  };
+  const next = [...sessions];
+  next[idx] = updated;
+  writeLocal(SESSIONS_KEY, next);
+  return updated;
+}
+
+export async function getSalesOrders(
+  _products: Product[],
+  openedAt?: string,
+  closedAt?: string
+): Promise<Order[]> {
+  const orders = readLocal<Order[]>('orders', INITIAL_ORDERS);
+  return orders
+    .filter((o) => {
+      if (o.status !== 'Completed') return false;
+      if (openedAt && o.createdAt < openedAt) return false;
+      if (closedAt && o.createdAt >= closedAt) return false;
+      return true;
+    })
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}
+
+export function getClosingOrders(session: SalesSession): Order[] {
+  if (!session.closed_at || !session.closing_snapshot || !Array.isArray(session.closing_snapshot.orders)) {
+    throw new Error('The closing snapshot is missing. No live totals have been substituted.');
+  }
+  return session.closing_snapshot.orders.map((row) => ({
+    id: row.order_number,
+    customerName: 'Not stored in closing snapshot',
+    cashierName: '',
+    items: [],
+    subtotal: Number(row.subtotal),
+    discount: Number(row.discount),
+    tax: Number(row.tax),
+    total: Number(row.total),
+    type: row.order_type,
+    status: 'Completed',
+    paymentMethod: row.payment_method,
+    paymentStatus: row.payment_status,
+    createdAt: row.created_at,
+    date: new Date(row.created_at).toLocaleDateString('en-GB', {
+      timeZone: SALES_TIME_ZONE,
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    }),
+    time: new Date(row.created_at).toLocaleTimeString('en-GB', {
+      timeZone: SALES_TIME_ZONE,
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    }),
+  }));
+}
+
+========================================
+FILE: authService.ts
+========================================
+
+import { api } from '../lib/localStore';
+export const authService={
+ async changePassword(input:{currentPassword:string;newPassword:string}):Promise<void>{api('auth/password','POST',input);window.location.reload();},
+ async changeEmail(newEmail:string):Promise<void>{api('auth/email','POST',{email:newEmail});}
+};
+0

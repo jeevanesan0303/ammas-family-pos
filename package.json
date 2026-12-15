@@ -1,0 +1,40 @@
+{
+    "name": "amma-family-resturant",
+    "private": true,
+    "version": "1.0.0",
+    "type": "module",
+    "scripts": {
+        "dev": "vite --port=3000 --host=0.0.0.0",
+        "build": "vite build",
+        "preview": "vite preview",
+        "clean": "rm -rf dist",
+        "lint": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@tailwindcss/vite": "^4.1.14",
+        "@vitejs/plugin-react": "^5.0.4",
+        "bootstrap": "^5.3.8",
+        "datatables.net": "^3.0.2",
+        "datatables.net-bs5": "^3.0.2",
+        "dexie": "^4.4.7",
+        "jspdf": "^4.2.1",
+        "jspdf-autotable": "^5.0.8",
+        "lucide-react": "^0.546.0",
+        "motion": "^12.23.24",
+        "react": "^19.0.1",
+        "react-dom": "^19.0.1",
+        "sweetalert2": "^11.26.25",
+        "xlsx": "^0.18.5"
+    },
+    "devDependencies": {
+        "@types/node": "^22.14.0",
+        "@types/react": "^19.2.18",
+        "@types/react-dom": "^19.2.4",
+        "autoprefixer": "^10.4.21",
+        "esbuild": "^0.25.0",
+        "tailwindcss": "^4.1.14",
+        "typescript": "~5.8.2",
+        "vite": "^6.2.3",
+        "vite-plugin-pwa": "^2.0.0"
+    }
+}

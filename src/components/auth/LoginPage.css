@@ -1,0 +1,1714 @@
+﻿
+/* ==========================================
+   AMMA'S FAMILY RESTAURANT
+   PREMIUM POS LOGIN PAGE
+   ========================================== */
+
+.amma-login,
+.amma-login *,
+.amma-login *::before,
+.amma-login *::after {
+  box-sizing: border-box;
+}
+
+
+/* ==========================================
+   01. MAIN PAGE LAYOUT
+   ========================================== */
+
+.amma-login {
+  --amma-red: #90080d;
+  --amma-dark-red: #480103;
+  --amma-gold: #b77c25;
+  --amma-cream: #fcf2e5;
+  --amma-text: #281710;
+
+  position: relative;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+
+  margin: 0;
+  padding: 0;
+
+  overflow: hidden;
+
+  background: var(--amma-cream);
+
+  font-family: Arial, Helvetica, sans-serif;
+  color: var(--amma-text);
+
+  -webkit-font-smoothing: antialiased;
+}
+
+
+/* ==========================================
+   02. LEFT BRAND SECTION
+   ========================================== */
+
+.amma-brand-section {
+  position: relative;
+  isolation: isolate;
+
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: center;
+
+  min-width: 0;
+  min-height: 0;
+
+  padding: 7.2dvh 3.6vw 7dvh;
+
+  overflow: hidden;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 60%,
+      #fff9ef 0%,
+      transparent 65%
+    ),
+    linear-gradient(
+      135deg,
+      #fbefdf 0%,
+      #fcf2e6 50%,
+      #fff7ed 100%
+    );
+}
+
+
+/* ==========================================
+   03. LEFT BACKGROUND DECORATIONS
+   ========================================== */
+
+.amma-left-decoration {
+  position: absolute;
+
+  top: -3%;
+  left: -5%;
+
+  width: clamp(150px, 14vw, 240px);
+  height: clamp(150px, 14vw, 240px);
+
+  color: #d6a35a;
+  opacity: 0.12;
+
+  transform: rotate(-24deg);
+
+  z-index: -1;
+  pointer-events: none;
+}
+
+.amma-left-decoration svg {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  stroke-width: 0.8;
+}
+
+.amma-brand-wave {
+  position: absolute;
+
+  bottom: 0;
+  left: 0;
+
+  display: block;
+
+  width: 100%;
+  height: 31%;
+
+  background: none;
+  border: none;
+  border-radius: 0;
+
+  transform: none;
+
+  z-index: -1;
+  pointer-events: none;
+}
+
+
+/* ==========================================
+   04. BRAND HEADER
+   ========================================== */
+
+.amma-brand-header {
+  position: relative;
+
+  width: 100%;
+
+  text-align: center;
+
+  z-index: 1;
+}
+
+.amma-chef-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: clamp(55px, 5.6vw, 94px);
+  height: clamp(46px, 7.6dvh, 76px);
+
+  margin: 0 auto 1.9dvh;
+
+  color: var(--amma-gold);
+}
+
+.amma-chef-icon svg {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  stroke-width: 1.25;
+}
+
+
+/* RESTAURANT NAME */
+
+.amma-brand-title {
+  margin: 0;
+
+  font-family: Georgia, 'Times New Roman', serif;
+
+  font-size: clamp(
+    25px,
+    min(2.85vw, 5.1dvh),
+    49px
+  );
+
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -1.3px;
+
+  color: #28160e;
+}
+
+.amma-brand-title span {
+  color: #90080d;
+}
+
+
+/* ==========================================
+   05. HEART DIVIDER
+   ========================================== */
+
+.amma-heart-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 15px;
+
+  margin: 1.9dvh auto;
+}
+
+.amma-heart-divider span {
+  display: block;
+
+  width: clamp(48px, 5vw, 82px);
+  height: 1.5px;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #b9802e
+  );
+}
+
+.amma-heart-divider span:last-child {
+  transform: rotate(180deg);
+}
+
+.amma-heart-divider svg {
+  flex-shrink: 0;
+
+  width: clamp(17px, 1.35vw, 23px);
+  height: clamp(17px, 1.35vw, 23px);
+
+  color: #99090f;
+}
+
+
+/* ==========================================
+   06. BRAND SUBTITLE AND DESCRIPTION
+   ========================================== */
+
+.amma-brand-subtitle {
+  margin: 0 0 0.8dvh;
+
+  font-family: Georgia, 'Times New Roman', serif;
+
+  font-size: clamp(
+    19px,
+    min(1.7vw, 3.1dvh),
+    29px
+  );
+
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.6px;
+
+  color: #2c1911;
+}
+
+.amma-brand-description {
+  max-width: 620px;
+
+  margin: 0 auto;
+
+  font-size: clamp(
+    14px,
+    min(1.15vw, 2.15dvh),
+    19px
+  );
+
+  font-weight: 400;
+  line-height: 1.5;
+
+  color: #403731;
+}
+
+
+/* ==========================================
+   07. RESTAURANT LOGO
+   ========================================== */
+
+.amma-logo-container {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  height: 100%;
+
+  min-height: 0;
+
+  padding: 2dvh 0;
+
+  z-index: 1;
+}
+
+.amma-logo-glow {
+  position: absolute;
+
+  top: 50%;
+  left: 50%;
+
+  width: min(24vw, 40dvh, 400px);
+  aspect-ratio: 1;
+
+  border-radius: 50%;
+
+  background: #eab75a;
+
+  opacity: 0.23;
+  filter: blur(38px);
+
+  transform: translate(-50%, -50%);
+
+  pointer-events: none;
+}
+
+.amma-restaurant-logo {
+  position: relative;
+
+  display: block;
+
+  width: min(25vw, 43dvh, 410px);
+  height: auto;
+
+  max-width: 100%;
+  max-height: 100%;
+
+  object-fit: contain;
+  object-position: center;
+
+  border: none;
+  border-radius: 0;
+
+  filter: drop-shadow(
+    0 12px 20px rgba(159, 103, 27, 0.18)
+  );
+
+  user-select: none;
+
+  z-index: 1;
+
+  transition:
+    transform 400ms ease,
+    filter 400ms ease;
+}
+
+@media (hover: hover) {
+  .amma-restaurant-logo:hover {
+    transform: scale(1.025);
+
+    filter: drop-shadow(
+      0 15px 25px rgba(159, 103, 27, 0.28)
+    );
+  }
+}
+
+
+/* ==========================================
+   08. BOTTOM FEATURE SECTION
+   ========================================== */
+
+.amma-features {
+  position: relative;
+
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+
+  align-items: stretch;
+
+  width: 100%;
+  max-width: 720px;
+
+  z-index: 2;
+}
+
+.amma-feature {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+
+  min-width: 0;
+
+  padding: 4px 5px;
+
+  text-align: center;
+
+  cursor: default;
+}
+
+
+/* VERTICAL SEPARATORS */
+
+.amma-feature:not(:last-child)::after {
+  content: '';
+
+  position: absolute;
+
+  top: 5%;
+  right: 0;
+
+  width: 1px;
+  height: 90%;
+
+  background: linear-gradient(
+    180deg,
+    transparent,
+    #ddcdb8 20%,
+    #ddcdb8 80%,
+    transparent
+  );
+
+  pointer-events: none;
+}
+
+
+/* FEATURE ICONS */
+
+.amma-feature-icon {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: clamp(38px, 3vw, 49px);
+  height: clamp(38px, 3vw, 49px);
+
+  border-radius: 12px;
+
+  color: #96090f;
+
+  transition:
+    transform 350ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 300ms ease,
+    background 300ms ease,
+    box-shadow 300ms ease;
+}
+
+.amma-feature-icon svg {
+  display: block;
+
+  width: clamp(25px, 2.1vw, 35px);
+  height: clamp(25px, 2.1vw, 35px);
+
+  stroke-width: 2.3;
+}
+
+
+/* FEATURE TEXT */
+
+.amma-feature-title {
+  position: relative;
+
+  display: inline-block;
+
+  font-size: clamp(12px, 0.95vw, 16px);
+  font-weight: 700;
+  line-height: 1.4;
+
+  color: #2b211a;
+
+  transition:
+    color 250ms ease,
+    transform 350ms ease;
+}
+
+
+/* ANIMATED GOLD UNDERLINE */
+
+.amma-feature-title::after {
+  content: '';
+
+  position: absolute;
+
+  bottom: -6px;
+  left: 50%;
+
+  width: 0;
+  height: 2px;
+
+  border-radius: 10px;
+
+  background: linear-gradient(
+    90deg,
+    #bd842d,
+    #e9bf6c
+  );
+
+  transform: translateX(-50%);
+
+  transition: width 350ms ease;
+}
+
+
+/* ==========================================
+   09. PREMIUM FEATURE HOVER ANIMATION
+   ========================================== */
+
+@media (hover: hover) {
+
+  .amma-feature:hover .amma-feature-icon {
+    transform: translateY(-7px) scale(1.08);
+
+    color: #fff2d5;
+
+    background: linear-gradient(
+      145deg,
+      #ae1017,
+      #790307
+    );
+
+    box-shadow:
+      0 8px 18px rgba(144, 8, 13, 0.2),
+      0 0 15px rgba(213, 163, 71, 0.2);
+  }
+
+  .amma-feature:hover .amma-feature-title {
+    color: var(--amma-red);
+
+    transform: translateY(-2px);
+  }
+
+  .amma-feature:hover .amma-feature-title::after {
+    width: 70%;
+  }
+}
+
+
+/* ==========================================
+   10. RIGHT AUTHENTICATION SECTION
+   ========================================== */
+
+.amma-auth-section {
+  position: relative;
+  isolation: isolate;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 0;
+  min-height: 0;
+
+  padding: 3dvh 0;
+
+  overflow: hidden;
+
+  background:
+    radial-gradient(
+      ellipse at 0% 10%,
+      rgba(165, 8, 13, 0.55),
+      transparent 65%
+    ),
+    linear-gradient(
+      125deg,
+      #900409 0%,
+      #720306 48%,
+      #350101 100%
+    );
+}
+
+
+/* ==========================================
+   11. RIGHT BACKGROUND DECORATIONS
+   ========================================== */
+
+.amma-right-decoration {
+  position: absolute;
+
+  right: 5.5%;
+  bottom: 1.5%;
+
+  width: clamp(120px, 12vw, 200px);
+  height: clamp(120px, 12vw, 200px);
+
+  color: #c08a39;
+  opacity: 0.43;
+
+  transform: rotate(-15deg);
+
+  z-index: -1;
+  pointer-events: none;
+}
+
+.amma-right-decoration svg {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  stroke-width: 0.9;
+}
+
+
+/* SVG GOLDEN CURVE */
+
+.amma-gold-curve {
+  position: absolute;
+
+  right: 0;
+  bottom: 0;
+
+  display: block;
+
+  width: 100%;
+  height: 19.5%;
+
+  border: none;
+  border-radius: 0;
+  background: none;
+
+  transform: none;
+
+  z-index: -1;
+  pointer-events: none;
+}
+
+
+/* ==========================================
+   12. LOGIN CARD
+   ========================================== */
+
+.amma-auth-card {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+
+  width: 72%;
+  max-width: 600px;
+
+  min-width: 0;
+
+  padding: clamp(
+    22px,
+    min(2vw, 3.5dvh),
+    34px
+  );
+
+  border: 1px solid rgba(255, 255, 255, 0.65);
+
+  border-radius: clamp(24px, 2.3vw, 38px);
+
+  background: linear-gradient(
+    145deg,
+    #fffcf7,
+    #fbf5eb
+  );
+
+  box-shadow:
+    0 18px 55px rgba(37, 0, 0, 0.18),
+    0 4px 12px rgba(37, 0, 0, 0.05);
+
+  z-index: 2;
+}
+
+
+/* ==========================================
+   13. LOGIN CARD HEADER
+   ========================================== */
+
+.amma-auth-header {
+  width: 100%;
+
+  margin: 0 0 2.8dvh;
+
+  text-align: center;
+}
+
+
+/* LOCK EMBLEM */
+
+.amma-auth-emblem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: clamp(54px, 8.8dvh, 84px);
+  height: clamp(54px, 8.8dvh, 84px);
+
+  margin: 0 auto 1.3dvh;
+
+  border-radius: 50%;
+
+  background: linear-gradient(
+    145deg,
+    #f8d8c4,
+    #fbe7db
+  );
+
+  color: #90080d;
+}
+
+.amma-auth-emblem svg {
+  display: block;
+
+  width: 56%;
+  height: 56%;
+
+  stroke-width: 1.9;
+}
+
+
+/* LOGIN TITLE */
+
+.amma-auth-title {
+  margin: 0 0 7px;
+
+  font-family: Georgia, 'Times New Roman', serif;
+
+  font-size: clamp(
+    26px,
+    min(2.2vw, 4.1dvh),
+    38px
+  );
+
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.8px;
+
+  color: #28140f;
+}
+
+
+/* LOGIN DESCRIPTION */
+
+.amma-auth-description {
+  margin: 0;
+
+  font-size: clamp(
+    14px,
+    min(1.1vw, 2.1dvh),
+    18px
+  );
+
+  font-weight: 400;
+  line-height: 1.5;
+
+  color: #4a403a;
+}
+
+
+/* ==========================================
+   14. LOGIN FORM
+   ========================================== */
+
+.amma-auth-form {
+  display: flex;
+  flex-direction: column;
+
+  gap: clamp(13px, 1.9dvh, 20px);
+
+  width: 100%;
+
+  margin: 0;
+}
+
+.amma-field {
+  display: flex;
+  flex-direction: column;
+
+  gap: 7px;
+
+  width: 100%;
+  min-width: 0;
+}
+
+
+/* INPUT LABELS */
+
+.amma-field label {
+  display: block;
+
+  margin: 0;
+
+  font-family: inherit;
+
+  font-size: clamp(13px, 0.95vw, 16px);
+  font-weight: 700;
+  line-height: 1.3;
+
+  color: #29201b;
+}
+
+.amma-password-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 8px;
+}
+
+
+/* ==========================================
+   15. INPUT FIELDS
+   ========================================== */
+
+.amma-input {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+
+  width: 100%;
+}
+
+.amma-input input {
+  display: block;
+
+  width: 100%;
+  min-width: 0;
+
+  height: clamp(44px, 5.4dvh, 52px);
+
+  margin: 0;
+  padding: 0 45px;
+
+  border: 1px solid #ded9d2;
+  border-radius: 15px;
+
+  outline: none;
+
+  background: #fdfdfd;
+
+  color: #302923;
+
+  font-family: inherit;
+  font-size: clamp(14px, 1vw, 17px);
+  font-weight: 400;
+  line-height: normal;
+
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.025);
+
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    background 200ms ease;
+}
+
+.amma-input input::placeholder {
+  color: #827c76;
+  opacity: 1;
+}
+
+.amma-input input:hover:not(:disabled) {
+  border-color: #c9b9a9;
+}
+
+.amma-input input:focus {
+  border-color: #b67e32;
+
+  background: #ffffff;
+
+  box-shadow:
+    0 0 0 3px rgba(182, 126, 50, 0.12);
+}
+
+.amma-input input:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+
+/* INPUT AUTOFILL */
+
+.amma-input input:-webkit-autofill,
+.amma-input input:-webkit-autofill:hover,
+.amma-input input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #302923;
+
+  -webkit-box-shadow:
+    0 0 0 1000px #fdfdfd inset;
+}
+
+
+/* INPUT ICONS */
+
+.amma-input-icon {
+  position: absolute;
+
+  top: 50%;
+  left: 15px;
+
+  width: 20px;
+  height: 20px;
+
+  color: #77716b;
+
+  transform: translateY(-50%);
+
+  pointer-events: none;
+
+  transition: color 200ms ease;
+}
+
+.amma-input:focus-within .amma-input-icon {
+  color: #a47732;
+}
+
+
+/* ==========================================
+   16. PASSWORD VISIBILITY BUTTON
+   ========================================== */
+
+.amma-password-toggle {
+  position: absolute;
+
+  top: 50%;
+  right: 7px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 36px;
+  height: 36px;
+
+  margin: 0;
+  padding: 0;
+
+  border: none;
+  border-radius: 8px;
+
+  background: transparent;
+
+  color: #77716b;
+
+  transform: translateY(-50%);
+
+  cursor: pointer;
+
+  transition:
+    color 200ms ease,
+    background 200ms ease;
+}
+
+.amma-password-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+
+.amma-password-toggle:hover {
+  color: var(--amma-red);
+
+  background: rgba(144, 8, 13, 0.05);
+}
+
+
+/* ==========================================
+   17. FORGOT PASSWORD BUTTON
+   ========================================== */
+
+.amma-forgot-button {
+  flex-shrink: 0;
+
+  margin: 0;
+  padding: 0;
+
+  border: none;
+  background: transparent;
+
+  font-family: inherit;
+
+  font-size: clamp(12px, 0.95vw, 16px);
+  font-weight: 700;
+  line-height: 1.3;
+
+  color: #90080d;
+
+  cursor: pointer;
+
+  transition: color 200ms ease;
+}
+
+.amma-forgot-button:hover:not(:disabled) {
+  color: #b51118;
+
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.amma-forgot-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+
+/* ==========================================
+   18. SIGN IN BUTTON
+   ========================================== */
+
+.amma-submit {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 9px;
+
+  width: 100%;
+  min-height: clamp(46px, 5.9dvh, 56px);
+
+  margin: 0;
+  padding: 11px 18px;
+
+  overflow: hidden;
+
+  border: none;
+  border-radius: 18px;
+
+  background: linear-gradient(
+    180deg,
+    #b70810 0%,
+    #9d060b 55%,
+    #800306 100%
+  );
+
+  color: #ffffff;
+
+  font-family: inherit;
+
+  font-size: clamp(15px, 1.1vw, 18px);
+  font-weight: 700;
+  line-height: 1.3;
+
+  cursor: pointer;
+
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    filter 220ms ease;
+}
+
+.amma-submit:hover:not(:disabled) {
+  transform: translateY(-2px);
+
+  filter: brightness(1.06);
+
+  box-shadow:
+    0 7px 18px rgba(144, 8, 13, 0.2);
+}
+
+.amma-submit:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.amma-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+
+/* SUBTLE BUTTON SHINE */
+
+.amma-submit::before {
+  content: '';
+
+  position: absolute;
+
+  top: 0;
+  left: -100%;
+
+  width: 50%;
+  height: 100%;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.12),
+    transparent
+  );
+
+  transform: skewX(-20deg);
+
+  pointer-events: none;
+}
+
+.amma-submit:hover:not(:disabled)::before {
+  left: 150%;
+
+  transition: left 650ms ease;
+}
+
+
+/* ==========================================
+   19. AUTHENTICATION FOOTER
+   ========================================== */
+
+.amma-auth-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 9px;
+
+  width: 100%;
+
+  margin-top: 2.5dvh;
+  padding-top: 1.8dvh;
+
+  border-top: 1px solid #e3d8ca;
+
+  color: #40352e;
+
+  font-size: clamp(13px, 0.95vw, 16px);
+  font-weight: 400;
+  line-height: 1.4;
+
+  text-align: center;
+}
+
+.amma-auth-footer svg {
+  flex-shrink: 0;
+
+  width: 21px;
+  height: 21px;
+
+  color: #96090f;
+}
+
+
+/* ==========================================
+   20. VALIDATION ERRORS
+   ========================================== */
+
+.amma-error {
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  width: 100%;
+
+  padding: 9px 12px;
+
+  border: 1px solid #edbdbb;
+  border-radius: 10px;
+
+  background: #fff0ed;
+
+  color: #a10b13;
+
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.amma-error svg {
+  flex-shrink: 0;
+}
+
+.amma-error span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+
+/* ==========================================
+   21. FORGOT PASSWORD CONTENT
+   ========================================== */
+
+.amma-forgot-content {
+  display: flex;
+  flex-direction: column;
+
+  gap: 20px;
+}
+
+.amma-assistance-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: 12px;
+
+  padding: 20px;
+
+  border: 1px solid #e8d5c4;
+  border-radius: 14px;
+
+  background: #fff8ed;
+
+  color: #514138;
+
+  text-align: center;
+
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.amma-assistance-message svg {
+  color: var(--amma-red);
+}
+
+.amma-assistance-message p {
+  margin: 0;
+}
+
+
+/* ==========================================
+   22. KEYBOARD ACCESSIBILITY
+   ========================================== */
+
+.amma-login button:focus-visible {
+  outline: 2px solid #c99a42;
+  outline-offset: 3px;
+}
+
+
+/* ==========================================
+   23. LOADING ANIMATION
+   ========================================== */
+
+.amma-loading {
+  flex-shrink: 0;
+
+  animation: amma-spin 800ms linear infinite;
+}
+
+@keyframes amma-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+/* ==========================================
+   24. MEDIUM DESKTOP SCREENS
+   ========================================== */
+
+@media (min-width: 901px) and (max-width: 1250px) {
+
+  .amma-brand-section {
+    padding-right: 2.5vw;
+    padding-left: 2.5vw;
+  }
+
+  .amma-auth-card {
+    width: 84%;
+  }
+
+  .amma-brand-title {
+    letter-spacing: -0.8px;
+  }
+
+  .amma-feature-title {
+    font-size: 12px;
+  }
+
+  .amma-desktop-break {
+    display: none;
+  }
+}
+
+
+/* ==========================================
+   25. COMPACT LAPTOP SCREENS
+   ========================================== */
+
+@media (min-width: 901px) and (max-height: 800px) {
+
+  .amma-brand-section {
+    padding-top: 5.5dvh;
+    padding-bottom: 5dvh;
+  }
+
+  .amma-chef-icon {
+    height: clamp(40px, 7dvh, 60px);
+
+    margin-bottom: 1.5dvh;
+  }
+
+  .amma-heart-divider {
+    margin-top: 1.5dvh;
+    margin-bottom: 1.5dvh;
+  }
+
+  .amma-logo-container {
+    padding-top: 1.5dvh;
+    padding-bottom: 1.5dvh;
+  }
+
+  .amma-auth-header {
+    margin-bottom: 2.4dvh;
+  }
+
+  .amma-auth-emblem {
+    width: clamp(52px, 8.8dvh, 70px);
+    height: clamp(52px, 8.8dvh, 70px);
+  }
+
+  .amma-auth-footer {
+    margin-top: 2.2dvh;
+    padding-top: 1.5dvh;
+  }
+}
+
+
+/* ==========================================
+   26. SHORT LAPTOP SCREENS
+   ========================================== */
+
+@media (min-width: 901px) and (max-height: 650px) {
+
+  .amma-brand-section {
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+
+  .amma-brand-title {
+    font-size: clamp(24px, 2.6vw, 34px);
+  }
+
+  .amma-chef-icon {
+    width: 54px;
+    height: 44px;
+
+    margin-bottom: 10px;
+  }
+
+  .amma-heart-divider {
+    margin: 10px auto;
+  }
+
+  .amma-brand-subtitle {
+    font-size: 20px;
+  }
+
+  .amma-brand-description {
+    font-size: 14px;
+  }
+
+  .amma-feature {
+    gap: 5px;
+  }
+
+  .amma-feature-icon {
+    width: 35px;
+    height: 35px;
+  }
+
+  .amma-feature-icon svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .amma-auth-card {
+    padding: 20px 24px;
+  }
+
+  .amma-auth-emblem {
+    width: 50px;
+    height: 50px;
+
+    margin-bottom: 8px;
+  }
+
+  .amma-auth-header {
+    margin-bottom: 15px;
+  }
+
+  .amma-auth-title {
+    font-size: 28px;
+  }
+
+  .amma-auth-form {
+    gap: 12px;
+  }
+
+  .amma-input input {
+    height: 42px;
+  }
+
+  .amma-submit {
+    min-height: 44px;
+  }
+
+  .amma-auth-footer {
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+}
+
+
+/* ==========================================
+   27. VERY SHORT VIEWPORTS
+   Prevent inaccessible or clipped controls
+   ========================================== */
+
+@media (min-width: 901px) and (max-height: 540px) {
+
+  .amma-login {
+    height: auto;
+    min-height: 100dvh;
+
+    overflow: visible;
+  }
+
+  .amma-brand-section,
+  .amma-auth-section {
+    min-height: 540px;
+  }
+}
+
+
+/* ==========================================
+   28. TABLET AND MOBILE
+   ========================================== */
+
+@media (max-width: 900px) {
+
+  .amma-login {
+    grid-template-columns: minmax(0, 1fr);
+
+    height: auto;
+    min-height: 100dvh;
+
+    overflow: visible;
+  }
+
+  .amma-brand-section {
+    grid-template-rows: auto auto auto;
+
+    gap: 22px;
+
+    padding: 30px 24px;
+  }
+
+  .amma-chef-icon {
+    width: 58px;
+    height: 50px;
+
+    margin-bottom: 12px;
+  }
+
+  .amma-brand-title {
+    font-size: clamp(25px, 5vw, 40px);
+
+    letter-spacing: -0.8px;
+  }
+
+  .amma-heart-divider {
+    margin: 14px auto;
+  }
+
+  .amma-brand-subtitle {
+    font-size: clamp(19px, 3vw, 24px);
+  }
+
+  .amma-brand-description {
+    max-width: 480px;
+
+    font-size: 14px;
+  }
+
+  .amma-desktop-break {
+    display: none;
+  }
+
+  .amma-logo-container {
+    height: auto;
+
+    padding: 0;
+  }
+
+  .amma-restaurant-logo {
+    width: clamp(170px, 30vw, 250px);
+
+    max-height: none;
+  }
+
+  .amma-logo-glow {
+    width: 210px;
+  }
+
+  .amma-features {
+    max-width: 600px;
+  }
+
+  .amma-feature-title {
+    font-size: 12px;
+  }
+
+  .amma-feature-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .amma-feature-icon svg {
+    width: 27px;
+    height: 27px;
+  }
+
+  .amma-auth-section {
+    padding: 38px 24px;
+  }
+
+  .amma-auth-card {
+    width: 100%;
+    max-width: 520px;
+
+    padding: 28px;
+
+    border-radius: 28px;
+  }
+
+  .amma-auth-header {
+    margin-bottom: 24px;
+  }
+
+  .amma-auth-emblem {
+    width: 64px;
+    height: 64px;
+
+    margin-bottom: 12px;
+  }
+
+  .amma-auth-title {
+    font-size: 32px;
+  }
+
+  .amma-auth-description {
+    font-size: 14px;
+  }
+
+  .amma-auth-form {
+    gap: 18px;
+  }
+
+  .amma-field label {
+    font-size: 14px;
+  }
+
+  .amma-input input {
+    height: 49px;
+
+    font-size: 16px;
+  }
+
+  .amma-submit {
+    min-height: 50px;
+
+    font-size: 16px;
+  }
+
+  .amma-auth-footer {
+    margin-top: 22px;
+    padding-top: 16px;
+  }
+
+  .amma-gold-curve {
+    height: 24%;
+  }
+}
+
+
+/* ==========================================
+   29. SMALL MOBILE SCREENS
+   ========================================== */
+
+@media (max-width: 480px) {
+
+  .amma-brand-section {
+    gap: 17px;
+
+    padding: 24px 15px;
+  }
+
+  .amma-chef-icon {
+    width: 46px;
+    height: 42px;
+  }
+
+  .amma-brand-title {
+    font-size: 26px;
+  }
+
+  .amma-brand-subtitle {
+    font-size: 19px;
+  }
+
+  .amma-brand-description {
+    font-size: 14px;
+  }
+
+  .amma-restaurant-logo {
+    width: 175px;
+  }
+
+  .amma-logo-glow {
+    width: 175px;
+
+    filter: blur(25px);
+  }
+
+  .amma-feature {
+    gap: 5px;
+
+    padding: 4px 3px;
+  }
+
+  .amma-feature-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .amma-feature-icon svg {
+    width: 25px;
+    height: 25px;
+  }
+
+  .amma-feature-title {
+    font-size: 11px;
+  }
+
+  .amma-auth-section {
+    padding: 26px 16px;
+  }
+
+  .amma-auth-card {
+    padding: 23px 19px;
+
+    border-radius: 25px;
+  }
+
+  .amma-auth-title {
+    font-size: 29px;
+  }
+
+  .amma-forgot-button {
+    font-size: 12px;
+  }
+
+  .amma-auth-footer {
+    font-size: 13px;
+  }
+}
+
+
+/* ==========================================
+   30. REDUCED MOTION ACCESSIBILITY
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .amma-login *,
+  .amma-login *::before,
+  .amma-login *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .amma-feature:hover .amma-feature-icon,
+  .amma-feature:hover .amma-feature-title,
+  .amma-restaurant-logo:hover,
+  .amma-submit:hover {
+    transform: none;
+  }
+}
+/* =========================================
+   RESTAURANT LOGO - PREMIUM JIGGLE ANIMATION
+========================================= */
+
+.amma-restaurant-logo {
+    transform-origin: center center;
+    animation: ammaLogoJiggle 4s ease-in-out infinite;
+    will-change: transform;
+}
+
+
+/* ==========================================
+   END OF LOGIN PAGE STYLES
+   ========================================== */
+/* =========================================
+   CONTINUOUS RESTAURANT LOGO ANIMATION
+========================================= */
+
+.amma-restaurant-logo {
+    transform-origin: center center;
+    animation: ammaLogoWiggle 1.2s ease-in-out infinite;
+    will-change: transform;
+}
+
+@keyframes ammaLogoWiggle {
+    0%, 100% {
+        transform: rotate(-5deg);
+    }
+
+    50% {
+        transform: rotate(5deg);
+    }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .amma-restaurant-logo {
+        animation: none;
+    }
+}
