@@ -87,21 +87,11 @@ export const ReceiptModal: React.FC = () => {
               font-weight: 800 !important;
             }
             #printable-receipt.receipt-print-area .kot-print-section {
-              page-break-before: auto !important;
-              break-before: auto !important;
-              page-break-after: always !important;
-              break-after: page !important;
+              page-break-before: always !important;
+              break-before: page !important;
               margin-top: 0 !important;
               padding-top: 2mm !important;
               border-top: 0 !important;
-            }
-            #printable-receipt.receipt-print-area > .kot-print-section + div {
-              margin-top: 0 !important;
-              padding-top: 0 !important;
-            }
-            #printable-receipt.receipt-print-area > .kot-print-section + div > img {
-              margin-top: 0 !important;
-              margin-bottom: 1mm !important;
             }
             #printable-receipt .kot-print-section .kot-cut-line {
               display: none !important;
@@ -149,89 +139,6 @@ export const ReceiptModal: React.FC = () => {
                 (settings.receiptPaperWidth ?? '80mm') === '58mm' ? '58mm' : '80mm',
             }}
           >
-          {/* Separate KOT for Takeaway (Parcel) orders */}
-          {(activeReceiptOrder.type === 'Takeaway' ||
-  activeReceiptOrder.type === 'Dine In') && (
-            <div className="kot-print-section mt-6 pt-6 border-t border-dashed border-gray-400 text-gray-800 font-mono">
-              {/* Scissors cutting line */}
-              <div className="no-print kot-cut-line relative flex justify-center items-center text-[10px] text-gray-400 select-none pb-4 font-sans">
-                <span className="absolute left-0 right-0 border-b border-dotted border-gray-300"></span>
-                <span className="bg-white px-2 relative z-10 flex items-center gap-1 font-bold">
-                  CUT HERE - KITCHEN / COUNTER
-                </span>
-              </div>
-
-              {/* KOT Header */}
-             <div className="text-center space-y-1 pb-3 border-b border-dashed border-gray-300">
-                <p className="text-xl font-black text-gray-950 tracking-widest">
-                  KOT #{kotNumber}
-                </p>
-
-                <p className="text-[10px] text-gray-500 font-sans">
-                  {activeReceiptOrder.type === 'Takeaway'
-                    ? 'For Parcel / Counter Dispatch'
-                    : 'For Dine In Service'}
-                </p>
-              </div>
-
-              {/* KOT Meta Info */}
-              <div className="py-2.5 text-[10px] space-y-1 border-b border-dashed border-gray-300 text-gray-600">
-                <div className="flex justify-between">
-                  <span>
-                      Bill No:{' '}
-                      <strong className="text-gray-900">
-                        {invoiceNumber}
-                      </strong>
-                    </span>
-                  <span>Date: {activeReceiptOrder.date}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Time: {activeReceiptOrder.time}</span>
-                 <span>
-                    Type:{' '}
-                    <strong className="text-emerald-800 uppercase">
-                      {activeReceiptOrder.type === 'Takeaway'
-                        ? 'Takeaway (Parcel)'
-                        : 'Dine In'}
-                    </strong>
-                  </span>
-                </div>
-                {activeReceiptOrder.customerName && (
-                  <div className="flex justify-between pt-1">
-                    <span>Customer: {activeReceiptOrder.customerName}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* KOT Items List */}
-              <div className="py-3 border-b border-dashed border-gray-300">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="border-b border-gray-250 text-gray-500 text-[10px] uppercase">
-                      <th className="pb-1 font-bold">Item Description</th>
-                      <th className="pb-1 text-center font-bold">Quantity</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 text-[11px]">
-                    {activeReceiptOrder.items.map((item, idx) => (
-                      <tr key={idx} className="text-gray-900 font-bold">
-                        <td className="py-1.5">{item.product.name}</td>
-                        <td className="py-1.5 text-center">{item.quantity}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* KOT Footer / Notes */}
-              {activeReceiptOrder.notes && (
-                <div className="text-[10px] text-gray-500 pt-2.5 leading-normal">
-                  <span className="font-bold">Kitchen Instructions: </span>
-                  <span className="italic">{activeReceiptOrder.notes}</span>
-                </div>
-              )}
-            </div>
-          )}
           <div className="text-center space-y-1 pb-3 border-b border-dashed border-gray-300">
             {/* Logo */}
             {(settings.showLogoOnReceipt ?? true) && (
@@ -389,6 +296,89 @@ export const ReceiptModal: React.FC = () => {
          
           </div>
 
+          {/* Separate KOT for Takeaway (Parcel) orders */}
+          {(activeReceiptOrder.type === 'Takeaway' ||
+  activeReceiptOrder.type === 'Dine In') && (
+            <div className="kot-print-section mt-6 pt-6 border-t border-dashed border-gray-400 text-gray-800 font-mono">
+              {/* Scissors cutting line */}
+              <div className="no-print kot-cut-line relative flex justify-center items-center text-[10px] text-gray-400 select-none pb-4 font-sans">
+                <span className="absolute left-0 right-0 border-b border-dotted border-gray-300"></span>
+                <span className="bg-white px-2 relative z-10 flex items-center gap-1 font-bold">
+                  CUT HERE - KITCHEN / COUNTER
+                </span>
+              </div>
+
+              {/* KOT Header */}
+             <div className="text-center space-y-1 pb-3 border-b border-dashed border-gray-300">
+                <p className="text-xl font-black text-gray-950 tracking-widest">
+                  KOT #{kotNumber}
+                </p>
+
+                <p className="text-[10px] text-gray-500 font-sans">
+                  {activeReceiptOrder.type === 'Takeaway'
+                    ? 'For Parcel / Counter Dispatch'
+                    : 'For Dine In Service'}
+                </p>
+              </div>
+
+              {/* KOT Meta Info */}
+              <div className="py-2.5 text-[10px] space-y-1 border-b border-dashed border-gray-300 text-gray-600">
+                <div className="flex justify-between">
+                  <span>
+                      Bill No:{' '}
+                      <strong className="text-gray-900">
+                        {invoiceNumber}
+                      </strong>
+                    </span>
+                  <span>Date: {activeReceiptOrder.date}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Time: {activeReceiptOrder.time}</span>
+                 <span>
+                    Type:{' '}
+                    <strong className="text-emerald-800 uppercase">
+                      {activeReceiptOrder.type === 'Takeaway'
+                        ? 'Takeaway (Parcel)'
+                        : 'Dine In'}
+                    </strong>
+                  </span>
+                </div>
+                {activeReceiptOrder.customerName && (
+                  <div className="flex justify-between pt-1">
+                    <span>Customer: {activeReceiptOrder.customerName}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* KOT Items List */}
+              <div className="py-3 border-b border-dashed border-gray-300">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-gray-250 text-gray-500 text-[10px] uppercase">
+                      <th className="pb-1 font-bold">Item Description</th>
+                      <th className="pb-1 text-center font-bold">Quantity</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 text-[11px]">
+                    {activeReceiptOrder.items.map((item, idx) => (
+                      <tr key={idx} className="text-gray-900 font-bold">
+                        <td className="py-1.5">{item.product.name}</td>
+                        <td className="py-1.5 text-center">{item.quantity}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* KOT Footer / Notes */}
+              {activeReceiptOrder.notes && (
+                <div className="text-[10px] text-gray-500 pt-2.5 leading-normal">
+                  <span className="font-bold">Kitchen Instructions: </span>
+                  <span className="italic">{activeReceiptOrder.notes}</span>
+                </div>
+              )}
+            </div>
+          )}
           </div>
         </div>
 
