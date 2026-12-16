@@ -1245,6 +1245,26 @@ html.dark .app-shell :not(.app-sidebar, .app-sidebar *).text-purple-600,
     visibility: hidden !important;
   }
 
+  /* Remove unrelated layout boxes while keeping receipt ancestors. */
+  body *:not(#printable-receipt):not(#printable-receipt *):not(:has(#printable-receipt)) {
+    display: none !important;
+  }
+
+  body *:has(#printable-receipt) {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    break-inside: auto !important;
+  }
+
   #printable-receipt,
   #printable-receipt * {
     visibility: visible !important;
@@ -1285,10 +1305,9 @@ html.dark .app-shell :not(.app-sidebar, .app-sidebar *).text-purple-600,
   /* Receipt Container */
 
   #printable-receipt {
-    position: absolute !important;
-
-    top: 0 !important;
-    left: 0 !important;
+    display: block !important;
+    position: static !important;
+    break-inside: auto !important;
 
     width: var(--receipt-paper-width, 80mm) !important;
     min-width: 0 !important;
@@ -1372,7 +1391,6 @@ html.dark .app-shell :not(.app-sidebar, .app-sidebar *).text-purple-600,
 
   /* Prevent Broken Receipt Elements */
 
-  #printable-receipt table,
   #printable-receipt tr,
   #printable-receipt td,
   #printable-receipt th,
@@ -1467,13 +1485,13 @@ html.dark .app-shell :not(.app-sidebar, .app-sidebar *).text-purple-600,
 
   /* =======================================================
      KITCHEN ORDER TICKET
-     CONTINUOUS THERMAL PRINT
+     SEPARATE PRINT PAGE
      ======================================================= */
 
   #printable-receipt .kot-print-section {
-    break-before: auto !important;
+    break-before: page !important;
 
-    page-break-before: auto !important;
+    page-break-before: always !important;
 
     margin-top: 0 !important;
     margin-bottom: 0 !important;
@@ -1481,13 +1499,11 @@ html.dark .app-shell :not(.app-sidebar, .app-sidebar *).text-purple-600,
     padding-top: 1mm !important;
     padding-bottom: 0 !important;
 
-    border-top: 1px dashed #000 !important;
+    border-top: 0 !important;
   }
 
   #printable-receipt .kot-cut-line {
-    display: block !important;
-    text-align: center;
-    margin: 1mm 0 !important;
+    display: none !important;
   }
 
   /* =======================================================
