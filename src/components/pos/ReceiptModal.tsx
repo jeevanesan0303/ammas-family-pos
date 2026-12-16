@@ -33,11 +33,13 @@ export const ReceiptModal: React.FC = () => {
     if (!canPrint || printingRef.current) return;
 
     printingRef.current = true;
-    try {
-      window.print();
-    } finally {
-      printingRef.current = false;
-    }
+    window.requestAnimationFrame(() => {
+      try {
+        window.print();
+      } finally {
+        printingRef.current = false;
+      }
+    });
   };
 
   useKeyboardShortcuts([
@@ -59,6 +61,47 @@ export const ReceiptModal: React.FC = () => {
   return (
     <div className="receipt-modal-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="receipt-modal-card bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-gray-100 flex flex-col max-h-[94vh] animate-in fade-in zoom-in-95 duration-150">
+        {/* Print-only styling; the on-screen receipt remains unchanged. */}
+        <style>{`
+          @media print {
+            #printable-receipt,
+            #printable-receipt * {
+              color: #000 !important;
+              opacity: 1 !important;
+              font-family: Arial, Helvetica, sans-serif !important;
+              text-shadow: none !important;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+            #printable-receipt.receipt-print-area {
+              position: static !important;
+              font-size: 12px !important;
+              line-height: 1.35 !important;
+            }
+            #printable-receipt :is(p, span, td, th) {
+              font-size: 12px;
+              font-weight: 600;
+            }
+            #printable-receipt .receipt-total-row span {
+              font-size: 18px !important;
+              font-weight: 800 !important;
+            }
+            #printable-receipt.receipt-print-area .kot-print-section {
+              page-break-before: always !important;
+              break-before: page !important;
+              margin-top: 0 !important;
+              padding-top: 2mm !important;
+              border-top: 0 !important;
+            }
+            #printable-receipt .kot-print-section .kot-cut-line {
+              display: none !important;
+            }
+            #printable-receipt .kot-print-section > div:first-of-type + div > p:first-child {
+              font-size: 24px !important;
+              font-weight: 800 !important;
+            }
+          }
+        `}</style>
         {/* Top Control Bar */}
         <div className="receipt-controls no-print p-3 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
           <span className="text-xs font-bold text-gray-700">Receipt Preview</span>
@@ -258,7 +301,7 @@ export const ReceiptModal: React.FC = () => {
   activeReceiptOrder.type === 'Dine In') && (
             <div className="kot-print-section mt-6 pt-6 border-t border-dashed border-gray-400 text-gray-800 font-mono">
               {/* Scissors cutting line */}
-              <div className="kot-cut-line relative flex justify-center items-center text-[10px] text-gray-400 select-none pb-4 font-sans">
+              <div className="no-print kot-cut-line relative flex justify-center items-center text-[10px] text-gray-400 select-none pb-4 font-sans">
                 <span className="absolute left-0 right-0 border-b border-dotted border-gray-300"></span>
                 <span className="bg-white px-2 relative z-10 flex items-center gap-1 font-bold">
                   CUT HERE - KITCHEN / COUNTER
