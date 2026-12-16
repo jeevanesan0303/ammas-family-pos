@@ -42,6 +42,9 @@ const PAYMENT_METHODS: PaymentMethod[] = [
 ];
 
 const PAGE_SIZE = 10;
+const todaySL = () => sriLankaDate(new Date().toISOString());
+const validDate = (value: string) => !value || (/^\d{4}-\d{2}-\d{2}$/.test(value) && value <= todaySL());
+const isDatePeriod = (value: string) => value.startsWith('date:');
 
 // Short display reference only; retain the original ID for all operations.
 const formatDisplayOrderId = (id: string): string => {
@@ -265,7 +268,7 @@ const SalesPeriodPicker: React.FC<SalesPeriodPickerProps> = ({ sessions, value, 
   const menuId = React.useId();
   const labelId = React.useId();
   const selected = sessions.find(session => session.id === value);
-  const title = value === 'current' ? (sessions.some(session => !session.closed_at) ? 'Current sales day' : 'Today (no open sales day)') : value === 'all' ? 'All order history'
+  const title = isDatePeriod(value) ? `Orders on ${value.slice(5)}` : value === 'current' ? (sessions.some(session => !session.closed_at) ? 'Current sales day' : 'Today (no open sales day)') : value === 'all' ? 'All order history'
     : selected ? `${selected.business_date} · ${selected.closed_at ? 'Closed' : 'Open'} · ${formatSalesTimestamp(selected.opened_at)}`
     : 'Selected sales day';
   const matches = React.useMemo(() => sessions
@@ -318,13 +321,14 @@ const SalesPeriodPicker: React.FC<SalesPeriodPickerProps> = ({ sessions, value, 
           <div className="border-b border-gray-200 p-3">
             <label className="mb-2 block text-[11px] font-bold text-gray-600" htmlFor={`${menuId}-date`}>Find sales days by business date</label>
             <div className="flex items-center gap-2">
-              <input ref={dateRef} id={`${menuId}-date`} type="date" value={dateSearch}
-                onChange={event => setDateSearch(event.target.value)}
+              <input ref={dateRef} id={`${menuId}-date`} type="date" value={dateSearch} max={todaySL()}
+                onChange={event => { if (validDate(event.target.value)) setDateSearch(event.target.value); }}
                 className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700 outline-none focus:ring-2 focus:ring-[#900910]/30" />
               {dateSearch && <button type="button" aria-label="Clear sales day date search" onClick={() => { setDateSearch(''); dateRef.current?.focus(); }} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"><X className="h-4 w-4" /></button>}
             </div>
           </div>
           <div className="space-y-1 border-b border-gray-200 p-2">
+            {dateSearch && <button type="button" disabled={disabled} aria-pressed={value === `date:${dateSearch}`} onClick={() => choose(`date:${dateSearch}`)} className={optionClass(`date:${dateSearch}`)}>View all orders on {dateSearch}</button>}
             <button type="button" aria-pressed={value === 'current'} disabled={disabled} onClick={() => choose('current')} className={optionClass('current')}>{sessions.some(session => !session.closed_at) ? 'Current sales day' : 'Today (no open sales day)'}</button>
             <button type="button" aria-pressed={value === 'all'} disabled={disabled} onClick={() => choose('all')} className={optionClass('all')}>All order history</button>
           </div>
@@ -349,7 +353,7 @@ const SalesPeriodPicker: React.FC<SalesPeriodPickerProps> = ({ sessions, value, 
                 <span className="mt-1 block text-[10px] opacity-75">Opened {formatSalesTimestamp(session.opened_at)}</span>
               </button>
             ))}
-            {!matches.length && <p className="px-3 py-5 text-center text-xs text-gray-500">{dateSearch ? 'No sales days found for this date.' : 'No saved sales days yet.'}</p>}
+            {!matches.length && <p className="px-3 py-5 text-center text-xs text-gray-500">{dateSearch ? 'No saved sales sessions for this date. Use View all orders above.' : 'No saved sales days yet.'}</p>}
           </div>
         </div>
       )}
@@ -450,11 +454,13 @@ export const OrdersView: React.FC = () => {
       const selected = sessionSelection === 'current'
         ? available.find(session => !session.closed_at)
         : available.find(session => session.id === sessionSelection);
-      if (isAdmin && sessionSelection !== 'all' && sessionSelection !== 'current' && !selected) {
+      if (isAdmin && sessionSelection !== 'all' && sessionSelection !== 'current' && !isDatePeriod(sessionSelection) && !selected) {
         throw new Error('The selected sales day is unavailable. Choose another sales day.');
       }
       const result = !isAdmin || sessionSelection === 'all'
         ? await getSalesOrders(productsRef.current)
+        : isDatePeriod(sessionSelection)
+          ? (await getSalesOrders(productsRef.current)).filter(order => sriLankaDate(order.createdAt) === sessionSelection.slice(5))
         : selected?.closed_at
           ? getClosingOrders(selected)
           : selected
@@ -511,9 +517,10 @@ export const OrdersView: React.FC = () => {
         title: 'Open sales day',
         html: '<p>Select the opening date and time in Sri Lanka time. For the first session, choose when the restaurant began service.</p>',
         input: 'datetime-local', inputValue: suggestedOpeningTime(),
+        inputAttributes: { max: new Date(Date.now() + 19800000).toISOString().slice(0, 16) },
         showCancelButton: true, confirmButtonText: 'Open sales day',
         confirmButtonColor: '#900910',
-        inputValidator: value => !value ? 'Choose an opening date and time.' : undefined,
+        inputValidator: value => !value ? 'Choose an opening date and time.' : new Date(`${value}:00+05:30`).getTime() > Date.now() ? 'Opening time cannot be in the future.' : undefined,
       });
       if (!choice.isConfirmed || !choice.value) return;
       await openSalesDay(choice.value);
@@ -676,13 +683,13 @@ export const OrdersView: React.FC = () => {
   }, [filteredOrders, currentPage]);
 
   const summary = React.useMemo(() => ({
-    totalOrders: completedOrders.length,
-    paidRevenue: completedOrders
+    totalOrders: filteredOrders.length,
+    paidRevenue: filteredOrders
       .filter(order => order.paymentStatus === 'Paid')
       .reduce((sum, order) => sum + Number(order.total), 0),
-    pendingPayments: completedOrders.filter(order => order.paymentStatus === 'Pending').length,
-    paidOrders: completedOrders.filter(order => order.paymentStatus === 'Paid').length,
-  }), [completedOrders]);
+    pendingPayments: filteredOrders.filter(order => order.paymentStatus === 'Pending').length,
+    paidOrders: filteredOrders.filter(order => order.paymentStatus === 'Paid').length,
+  }), [filteredOrders]);
 
   const handleRefresh = async (): Promise<void> => {
     if (refreshing) return;
@@ -841,7 +848,7 @@ export const OrdersView: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `orders-${selectedSession?.business_date || (isAllHistory ? 'history' : sriLankaDate(new Date().toISOString()))}${isClosedSession ? '-closing-snapshot' : ''}.csv`;
+    anchor.download = `orders-${dateFilter || (isDatePeriod(sessionSelection) ? sessionSelection.slice(5) : selectedSession?.business_date) || (isAllHistory ? 'history' : sriLankaDate(new Date().toISOString()))}${isClosedSession ? '-closing-snapshot' : ''}.csv`;
     anchor.click();
     URL.revokeObjectURL(url);
   };
@@ -896,9 +903,9 @@ export const OrdersView: React.FC = () => {
           {selectedSession ? <div className="text-xs text-gray-600">
             <strong>{selectedSession.closed_at ? 'Closed' : 'Open'} · Business date: {selectedSession.business_date}</strong>
             <p className="mt-1">Opened: {formatSalesTimestamp(selectedSession.opened_at)} · {selectedSession.closed_at ? `Closed: ${formatSalesTimestamp(selectedSession.closed_at)}` : 'Continues until you click Close Sales Day; midnight does not reset sales.'}</p>
-          </div> : <p className="text-xs text-gray-500">{isAllHistory ? 'Showing all completed orders. Select a sales day to see its totals.' : 'No sales day is open. Showing today’s completed orders (Sri Lanka time). Open a sales day using the actual opening time to track sales across midnight.'}</p>}
+          </div> : <p className="text-xs text-gray-500">{isDatePeriod(sessionSelection) ? `Showing completed orders on ${sessionSelection.slice(5)} (Sri Lanka time).` : isAllHistory ? 'Showing all completed orders. Select a sales day to see its totals.' : 'No sales day is open. Showing today’s completed orders (Sri Lanka time). Open a sales day using the actual opening time to track sales across midnight.'}</p>}
           {isClosedSession && <p className="text-xs text-amber-800">These are the saved closing figures. Customer details and receipt items were not stored in this snapshot. To view or edit an original bill, choose All order history. Later changes do not update this closing summary.</p>}
-          <p className="text-[11px] text-gray-500">Summary cards cover the whole selected period. Filters below narrow the table and CSV only. Date filter uses calendar dates in Sri Lanka. Paid revenue is the total of Paid orders, not a cash-drawer reconciliation.</p>
+          <p className="text-[11px] text-gray-500">Summary cards, table and CSV reflect the selected period and filters. Date filter uses calendar dates in Sri Lanka. Paid revenue is the total of Paid orders, not a cash-drawer reconciliation.</p>
         </section>
       )}
       {salesError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{salesError} Use Refresh to retry. Totals are unavailable until loading succeeds.</div>}
@@ -929,7 +936,7 @@ export const OrdersView: React.FC = () => {
             {PAYMENT_METHODS.map(method => <option key={method} value={method}>{method}</option>)}
           </select>
 
-          <input type="date" value={dateFilter} onChange={event => setDateFilter(event.target.value)} className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-semibold outline-none" />
+          <input type="date" value={dateFilter} max={todaySL()} onChange={event => { if (validDate(event.target.value)) setDateFilter(event.target.value); }} className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-semibold outline-none" />
 
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />

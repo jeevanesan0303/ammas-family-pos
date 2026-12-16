@@ -1,8 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Edit2, Plus, Sparkles, Tag, Trash2, X } from 'lucide-react';
+import Swal from 'sweetalert2';
 import { useApp } from '../../context/AppContext';
 import { ImageUploader } from '../common/ImageUploader';
 import { ComboDealItem, ComboOffer, Offer } from '../../types';
+
+
+const popup = Swal.mixin({
+  confirmButtonColor: '#900910',
+  cancelButtonColor: '#82766b',
+  background: '#FFFAF2',
+  heightAuto: false,
+});
 
 const toInputDate = (value: string): string => {
   if (!value) return '';
@@ -164,10 +173,10 @@ export const OffersView: React.FC = () => {
     event.preventDefault();
     if (isSavingOffer) return;
     const discount = Number(offerDiscount);
-    if (!offerName.trim()) return alert('Please enter the offer name.');
-    if (offerDiscount === '' || !Number.isFinite(discount) || discount < 0) return alert('Enter a valid discount value.');
-    if (offerType === 'Percentage' && discount > 100) return alert('Percentage discount cannot exceed 100%.');
-    if (!offerStartDate || !offerEndDate || offerEndDate < offerStartDate) return alert('Please select a valid date range.');
+    if (!offerName.trim()) return void await popup.fire({ icon: 'warning', title: 'Check your input', text: 'Please enter the offer name.' });
+    if (offerDiscount === '' || !Number.isFinite(discount) || discount < 0) return void await popup.fire({ icon: 'warning', title: 'Check your input', text: 'Enter a valid discount value.' });
+    if (offerType === 'Percentage' && discount > 100) return void await popup.fire({ icon: 'warning', title: 'Check your input', text: 'Percentage discount cannot exceed 100%.' });
+    if (!offerStartDate || !offerEndDate || offerEndDate < offerStartDate) return void await popup.fire({ icon: 'warning', title: 'Check your input', text: 'Please select a valid date range.' });
 
     const category = categories.find(item => item.id === offerCategoryId);
     const product = products.find(item => item.id === offerProductId);
@@ -190,20 +199,36 @@ export const OffersView: React.FC = () => {
       else await addOffer(data);
       setIsOfferModalOpen(false);
       resetOffer();
+      await popup.fire({ icon: 'success', title: 'Offer saved', timer: 1500, showConfirmButton: false });
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Unable to save offer.');
+      await popup.fire({ icon: 'error', title: 'Action failed', text: error instanceof Error ? error.message : 'Unable to save offer.' });
     } finally {
       setIsSavingOffer(false);
     }
   };
 
   const removeOffer = async (offer: Offer) => {
-    if (!window.confirm(`Delete "${offer.name}"?`)) return;
+    if (deletingOfferId || deletingComboId) return;
+    setDeletingOfferId(offer.id);
+    const confirmation = await popup.fire({
+      icon: 'warning',
+      title: 'Delete discount offer?',
+      text: `Delete "${offer.name}"?`,
+      showCancelButton: true,
+      confirmButtonText: 'Yes, delete',
+      cancelButtonText: 'Cancel',
+      focusCancel: true,
+    });
+    if (!confirmation.isConfirmed) {
+      setDeletingOfferId(null);
+      return;
+    }
     try {
-      setDeletingOfferId(offer.id);
+      void popup.fire({ title: 'Deleting...', allowOutsideClick: false, allowEscapeKey: false, didOpen: () => Swal.showLoading() });
       await deleteOffer(offer.id);
+      await popup.fire({ icon: 'success', title: 'Discount offer deleted', timer: 1500, showConfirmButton: false });
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Unable to delete offer.');
+      await popup.fire({ icon: 'error', title: 'Action failed', text: error instanceof Error ? error.message : 'Unable to delete offer.' });
     } finally {
       setDeletingOfferId(null);
     }
@@ -253,11 +278,11 @@ export const OffersView: React.FC = () => {
     if (isSavingCombo) return;
     const price = Number(comboPrice);
     const discount = Number(comboDiscount || 0);
-    if (!comboName.trim()) return alert('Please enter the combo name.');
-    if (selectedComboItems.length < 2) return alert('Select at least two products for the combo.');
-    if (comboPrice === '' || !Number.isFinite(price) || price < 0) return alert('Enter a valid bundle price.');
-    if (!Number.isFinite(discount) || discount < 0 || discount > 100) return alert('Discount must be between 0 and 100.');
-    if (!comboStartDate || !comboEndDate || comboEndDate < comboStartDate) return alert('Please select a valid date range.');
+    if (!comboName.trim()) return void await popup.fire({ icon: 'warning', title: 'Check your input', text: 'Please enter the combo name.' });
+    if (selectedComboItems.length < 2) return void await popup.fire({ icon: 'warning', title: 'Check your input', text: 'Select at least two products for the combo.' });
+    if (comboPrice === '' || !Number.isFinite(price) || price < 0) return void await popup.fire({ icon: 'warning', title: 'Check your input', text: 'Enter a valid bundle price.' });
+    if (!Number.isFinite(discount) || discount < 0 || discount > 100) return void await popup.fire({ icon: 'warning', title: 'Check your input', text: 'Discount must be between 0 and 100.' });
+    if (!comboStartDate || !comboEndDate || comboEndDate < comboStartDate) return void await popup.fire({ icon: 'warning', title: 'Check your input', text: 'Please select a valid date range.' });
 
     const data: Omit<ComboOffer, 'id'> = {
       name: comboName.trim(),
@@ -277,20 +302,36 @@ export const OffersView: React.FC = () => {
       else await addCombo(data);
       setIsComboModalOpen(false);
       resetCombo();
+      await popup.fire({ icon: 'success', title: 'Combo deal saved', timer: 1500, showConfirmButton: false });
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Unable to save combo deal.');
+      await popup.fire({ icon: 'error', title: 'Action failed', text: error instanceof Error ? error.message : 'Unable to save combo deal.' });
     } finally {
       setIsSavingCombo(false);
     }
   };
 
   const removeCombo = async (combo: ComboOffer) => {
-    if (!window.confirm(`Delete "${combo.name}"?`)) return;
+    if (deletingOfferId || deletingComboId) return;
+    setDeletingComboId(combo.id);
+    const confirmation = await popup.fire({
+      icon: 'warning',
+      title: 'Delete combo deal?',
+      text: `Delete "${combo.name}"?`,
+      showCancelButton: true,
+      confirmButtonText: 'Yes, delete',
+      cancelButtonText: 'Cancel',
+      focusCancel: true,
+    });
+    if (!confirmation.isConfirmed) {
+      setDeletingComboId(null);
+      return;
+    }
     try {
-      setDeletingComboId(combo.id);
+      void popup.fire({ title: 'Deleting...', allowOutsideClick: false, allowEscapeKey: false, didOpen: () => Swal.showLoading() });
       await deleteCombo(combo.id);
+      await popup.fire({ icon: 'success', title: 'Combo deal deleted', timer: 1500, showConfirmButton: false });
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Unable to delete combo deal.');
+      await popup.fire({ icon: 'error', title: 'Action failed', text: error instanceof Error ? error.message : 'Unable to delete combo deal.' });
     } finally {
       setDeletingComboId(null);
     }

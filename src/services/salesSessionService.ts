@@ -95,6 +95,9 @@ export async function openSalesDay(localOpening: string): Promise<SalesSession> 
     throw new Error('A sales day is already open. Close it before opening a new one.');
   }
   const openedAt = openingTimeToISO(localOpening);
+  if (new Date(openedAt).getTime() > Date.now()) {
+    throw new Error('Opening time cannot be in the future.');
+  }
   const session: SalesSession = {
     id: generateLocalId('sess'),
     business_date: sriLankaDate(openedAt),

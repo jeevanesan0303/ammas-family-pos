@@ -44,3 +44,7 @@ offline-billing-source.txt
 # Temporary performance source exports
 pos-performance-services.txt
 pos-performance-source.txt
+
+# Temporary source exports
+orders-filter-source.txt
+sweetalert-fix-source.txt

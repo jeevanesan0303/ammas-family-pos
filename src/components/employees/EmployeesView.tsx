@@ -88,10 +88,15 @@ const PAGE_SIZE = 10;
   }, [isModalOpen]);
 
   const handleStaffKeyboard = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (event.defaultPrevented || event.nativeEvent.isComposing || Swal.isVisible()) return;
+
+    const dialog = event.currentTarget;
+    const form = staffFormRef.current;
+    const target = event.target;
 
     if (event.key === 'Escape') {
       event.preventDefault();
+      event.stopPropagation();
       if (!isSaving) {
         setIsModalOpen(false);
         setShowPassword(false);
@@ -104,29 +109,46 @@ const PAGE_SIZE = 10;
       return;
     }
 
-    if (event.key !== 'Enter' || event.altKey || event.metaKey || event.shiftKey) return;
-    const form = staffFormRef.current;
-    if (!form || !form.contains(event.target as Node)) return;
+    if (event.key === 'Tab') {
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]',
+      )).filter(element => element.getClientRects().length > 0 && element.tabIndex >= 0);
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+      return;
+    }
+
+    if (event.key !== 'Enter' || event.altKey || event.metaKey || event.shiftKey || !form) return;
 
     if (event.ctrlKey) {
       event.preventDefault();
+      event.stopPropagation();
       if (!isSaving && !event.repeat) form.requestSubmit();
       return;
     }
 
-    const target = event.target;
+    // Preserve native select and date-picker keyboard behaviour.
     if (!(target instanceof HTMLInputElement) ||
         !['text', 'email', 'tel', 'password'].includes(target.type)) return;
 
     event.preventDefault();
+    event.stopPropagation();
     if (isSaving || event.repeat || !target.reportValidity()) return;
 
     const fields = Array.from(form.querySelectorAll<HTMLElement>(
-      'input:not([type="hidden"]):not([type="file"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button[type="submit"]:not(:disabled)'
-    )).filter((field) => field.getClientRects().length > 0 && field.tabIndex >= 0);
+      'input:not([type="hidden"]):not([type="file"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button[type="submit"]:not(:disabled)',
+    )).filter(field => field.getClientRects().length > 0 && field.tabIndex >= 0);
     const index = fields.indexOf(target);
     if (index >= 0) fields[index + 1]?.focus();
   };
+
   // const [editingId, setEditingId] = useState<string | null>(null);
 
   const [editingId, setEditingId] =
@@ -826,7 +848,12 @@ const handleStatusChange = async (
 
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div onKeyDown={handleStaffKeyboard} className="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 space-y-4 max-h-[92vh] overflow-hidden flex flex-col">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={editingId ? 'Edit Staff Member' : 'Add Staff Member'}
+            onKeyDown={handleStaffKeyboard}
+            className="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 space-y-4 max-h-[92vh] overflow-hidden flex flex-col">
             <div className="flex items-center justify-between pb-2 border-b">
               <h3 className="font-bold text-sm">
   {editingId

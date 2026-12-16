@@ -20,7 +20,16 @@ import {
   ChevronRight,
 } from 'lucide-react';
 
+import Swal from 'sweetalert2';
 import { useApp } from '../../context/AppContext';
+
+
+const popup = Swal.mixin({
+  confirmButtonColor: '#900910',
+  cancelButtonColor: '#82766b',
+  background: '#FFFAF2',
+  heightAuto: false,
+});
 
 const getToday = (): string => {
   const today = new Date();
@@ -257,18 +266,28 @@ export const ExpensesView: React.FC = () => {
     id: string,
     expenseCategory: string,
   ) => {
-    const confirmed = window.confirm(
-      `Delete the "${expenseCategory}" expense record?`,
-    );
-
-    if (!confirmed) return;
-
+    if (deletingId) return;
     setDeletingId(id);
+    const confirmation = await popup.fire({
+      icon: 'warning',
+      title: 'Delete expense?',
+      text: `Delete the "${expenseCategory}" expense record?`,
+      showCancelButton: true,
+      confirmButtonText: 'Yes, delete',
+      cancelButtonText: 'Cancel',
+      focusCancel: true,
+    });
+    if (!confirmation.isConfirmed) {
+      setDeletingId(null);
+      return;
+    }
     setErrorMessage('');
     setSuccessMessage('');
 
     try {
+      void popup.fire({ title: 'Deleting...', allowOutsideClick: false, allowEscapeKey: false, didOpen: () => Swal.showLoading() });
       await deleteExpense(id);
+      await popup.fire({ icon: 'success', title: 'Expense deleted', timer: 1500, showConfirmButton: false });
 
       setSuccessMessage(
         'Expense deleted successfully.',
@@ -279,6 +298,7 @@ export const ExpensesView: React.FC = () => {
           ? error.message
           : 'Unable to delete expense.',
       );
+      await popup.fire({ icon: 'error', title: 'Deletion failed', text: error instanceof Error ? error.message : 'Unable to delete expense.' });
     } finally {
       setDeletingId(null);
     }
