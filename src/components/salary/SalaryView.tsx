@@ -1,881 +1,193 @@
-import React, {
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
-
-import {
-  Wallet,
-  Trash2,
-  Calendar,
-  Search,
-  UserCheck,
-  Banknote,
-  Check,
-  Loader2,
-  AlertCircle,
-  CircleCheckBig,
-  Pencil,
-  X,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react';
-
+import React, { useMemo, useState } from 'react';
+import { FileText, Download, Printer } from 'lucide-react';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import * as XLSX from 'xlsx';
 import Swal from 'sweetalert2';
 import { useApp } from '../../context/AppContext';
+import { LegacySalaryView } from './LegacySalaryView';
 
-const displayRole = (role: string): string => {
-  switch (role) {
-    case 'Tea Master': return 'Chef / Cook';
-    case 'Manager': return 'Restaurant Manager';
-    case 'Delivery Boy': return 'Delivery Staff';
-    case 'Worker': return 'Restaurant Assistant';
-    default: return role;
-  }
-};
+type Period = 'month' | 'lastMonth' | 'year' | 'custom' | 'all';
+
+const periods: { value: Period; label: string }[] = [
+  { value: 'month', label: 'This Month' },
+  { value: 'lastMonth', label: 'Last Month' },
+  { value: 'year', label: 'This Year' },
+  { value: 'custom', label: 'Custom Date' },
+  { value: 'all', label: 'All Time' },
+];
+
+const money = (amount: number) => Number(amount).toLocaleString('en-LK', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+const dateKey = (year: number, month: number, day: number) =>
+  new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10);
+
+function getRange(period: Period): [string, string] {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Colombo', year: 'numeric', month: 'numeric',
+  }).formatToParts(new Date());
+  const year = Number(parts.find(p => p.type === 'year')?.value);
+  const month = Number(parts.find(p => p.type === 'month')?.value) - 1;
+  if (period === 'month') return [dateKey(year, month, 1), dateKey(year, month + 1, 0)];
+  if (period === 'lastMonth') return [dateKey(year, month - 1, 1), dateKey(year, month, 0)];
+  if (period === 'year') return [dateKey(year, 0, 1), dateKey(year, 11, 31)];
+  return ['', ''];
+}
 
 export const SalaryView: React.FC = () => {
-  const {
-    employees,
-    employeesLoading,
-    refreshEmployees,
-    salaries,
-    salariesLoading,
-    refreshSalaries,
-    addSalary,
-    updateSalary,
-    deleteSalary,
-    settings,
-  } = useApp();
+  const { employees, employeesLoading, salaries, salariesLoading, currentUser, offlineMode } = useApp();
+  type Payment = (typeof salaries)[number];
+  const [tab, setTab] = useState<'payments' | 'documents'>('payments');
+  const [employee, setEmployee] = useState('');
+  const [period, setPeriod] = useState<Period>('month');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
+  const [from, to] = period === 'custom' ? [customFrom, customTo] : getRange(period);
 
-  const [selectedEmployeeId, setSelectedEmployeeId] =
-    useState('');
+  const people = useMemo(() => {
+    const names = new Map<string, string>();
+    // Preserve historical employees, then prefer current registered names.
+    salaries.forEach(s => names.set(s.employeeId, s.employeeName));
+    employees.forEach(e => names.set(e.id, e.name));
+    return Array.from(names.entries()).sort((a, b) => a[1].localeCompare(b[1]));
+  }, [employees, salaries]);
 
-  const [amount, setAmount] =
-    useState<string>('');
+  const rows = useMemo(() => salaries.filter(s =>
+    (!employee || s.employeeId === employee) &&
+    (!from || s.date >= from) && (!to || s.date <= to)
+  ).sort((a, b) => b.date.localeCompare(a.date)), [salaries, employee, from, to]);
 
-  const [date, setDate] = useState(
-    new Date().toISOString().slice(0, 10),
-  );
+  const sum = (data: Payment[]) => data.reduce((n, s) => n + Math.round(Number(s.amount) * 100), 0) / 100;
+  const total = sum(rows);
+  const loading = salariesLoading || employeesLoading;
+  const valid = !loading && (period !== 'custom' || Boolean(from && to)) && (!from || !to || from <= to);
+  const allowed = currentUser?.role === 'Admin' && !offlineMode;
+  const employeeName = people.find(([id]) => id === employee)?.[1] || 'Selected employee';
+  const reportTitle = employee ? 'Individual Salary Report' : 'Combined Salary Report';
+  const rangeLabel = `${from || 'All dates'} to ${to || 'All dates'}`;
+  const btn = 'inline-flex items-center justify-center gap-2 rounded-xl border border-amber-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-800 hover:bg-amber-50 disabled:opacity-40 disabled:cursor-not-allowed';
+  const field = 'w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900';
+  const active = ' !bg-[#900910] !text-white';
 
-  const [notes, setNotes] = useState('');
-  const [search, setSearch] = useState('');
-  const [dateFilter, setDateFilter] =
-    useState('');
-
-  const [isSaving, setIsSaving] =
-    useState(false);
-
-  const [deletingId, setDeletingId] =
-    useState<string | null>(null);
-
-  const [errorMessage, setErrorMessage] =
-    useState('');
-
-  const [successMessage, setSuccessMessage] =
-    useState('');
-
-    const [editingSalaryId, setEditingSalaryId] =
-  useState<string | null>(null);
-
-  const [currentPage, setCurrentPage] =
-    useState(1);
-
-  const PAGE_SIZE = 10;
-
-  const selectedEmployee = useMemo(
-    () =>
-      employees.find(
-        (employee) =>
-          employee.id === selectedEmployeeId,
-      ) ?? null,
-    [employees, selectedEmployeeId],
-  );
-
-  const activeEmployees = useMemo(
-    () =>
-      employees
-        .filter(
-          (employee) =>
-            employee.status === 'Active',
-        )
-        .sort((first, second) =>
-          first.name.localeCompare(second.name),
-        ),
-    [employees],
-  );
-
-  useEffect(() => {
-    if (employees.length === 0) {
-      void refreshEmployees().catch(
-        (error) => {
-          console.error(error);
-        },
-      );
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!selectedEmployee) {
-      setAmount('');
-      return;
-    }
-
-    setAmount(
-      selectedEmployee.salary > 0
-        ? String(selectedEmployee.salary)
-        : '',
-    );
-  }, [selectedEmployee]);
-
-  useEffect(() => {
-    if (!successMessage) return;
-
-    const timeoutId = window.setTimeout(() => {
-      setSuccessMessage('');
-    }, 4000);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [successMessage]);
-
-  const handleEditSalary = (
-  salaryId: string,
-) => {
-  const salaryRecord = salaries.find(
-    (salary) => salary.id === salaryId,
-  );
-
-  if (!salaryRecord) {
-    setErrorMessage(
-      'The selected salary record was not found.',
-    );
-    return;
-  }
-
-  setEditingSalaryId(salaryRecord.id);
-  setSelectedEmployeeId(
-    salaryRecord.employeeId,
-  );
-  setAmount(String(salaryRecord.amount));
-  setDate(salaryRecord.date);
-  setNotes(salaryRecord.notes ?? '');
-
-  setErrorMessage('');
-  setSuccessMessage('');
-
-  window.scrollTo({
-    top: 0,
-    behavior: 'smooth',
-  });
-};
-
-const cancelEditing = () => {
-  setEditingSalaryId(null);
-  setSelectedEmployeeId('');
-  setAmount('');
-  setDate(
-    new Date().toISOString().slice(0, 10),
-  );
-  setNotes('');
-  setErrorMessage('');
-};
-
-  const handlePaySalary = async (
-  event: React.FormEvent<HTMLFormElement>,
-) => {
-  event.preventDefault();
-
-  setErrorMessage('');
-  setSuccessMessage('');
-
-  if (!selectedEmployee) {
-    setErrorMessage(
-      'Please select an employee.',
-    );
-    return;
-  }
-
-  const numericAmount = Number(amount);
-
-  if (
-    !Number.isFinite(numericAmount) ||
-    numericAmount <= 0
-  ) {
-    setErrorMessage(
-      'Please enter a valid salary amount.',
-    );
-    return;
-  }
-
-  if (!date) {
-    setErrorMessage(
-      'Please select the disbursement date.',
-    );
-    return;
-  }
-
-  setIsSaving(true);
-
-  try {
-    if (editingSalaryId) {
-      await updateSalary(editingSalaryId, {
-        amount: numericAmount,
-        date,
-        notes:
-          notes.trim() ||
-          'Monthly Salary Payment',
-      });
-
-      setSuccessMessage(
-        `The salary payment for ${selectedEmployee.name} was updated successfully.`,
-      );
-
-      await Swal.fire({
-        icon: 'success',
-        title: 'Salary updated!',
-        text: `${selectedEmployee.name}'s salary payment was updated successfully.`,
-        timer: 1600,
-        showConfirmButton: false,
-      });
+  const pdf = (print: boolean, payment?: Payment) => {
+    if (!allowed || !valid || (!payment && !rows.length)) return;
+    const data = payment ? [payment] : rows;
+    const doc = new jsPDF();
+    doc.setTextColor(144, 9, 16);
+    doc.setFontSize(19);
+    doc.text("Amma's Family Restaurant", 14, 20);
+    doc.setTextColor(40);
+    doc.setFontSize(13);
+    doc.text(payment ? 'Salary Payment Slip' : reportTitle, 14, 30);
+    doc.setFontSize(10);
+    const details = doc.splitTextToSize(payment
+      ? `Employee: ${payment.employeeName}`
+      : `Employee: ${employee ? employeeName : 'All employees'} | Payment dates: ${rangeLabel}`, 180);
+    doc.text(details, 14, 38);
+    autoTable(doc, {
+      startY: 43 + details.length * 5,
+      head: [['Employee', 'Payment date', 'Reference', 'Amount (LKR)', 'Notes']],
+      body: data.map(s => [s.employeeName, s.date, s.id, money(s.amount), s.notes || '']),
+      foot: [['Total paid', '', '', money(sum(data)), '']],
+      showFoot: 'lastPage',
+      styles: { fontSize: 9, overflow: 'linebreak' },
+      headStyles: { fillColor: [144, 9, 16] },
+      footStyles: { fillColor: [144, 9, 16] },
+      columnStyles: { 3: { halign: 'right' } },
+    });
+    if (print) {
+      doc.autoPrint();
+      const url = doc.output('bloburl');
+      if (!window.open(String(url), '_blank')) {
+        void Swal.fire('Print unavailable', 'Allow pop-ups or download the PDF and print it.', 'warning');
+      }
     } else {
-      await addSalary({
-        employeeId: selectedEmployee.id,
-        employeeName: selectedEmployee.name,
-        amount: numericAmount,
-        date,
-        notes:
-          notes.trim() ||
-          'Monthly Salary Payment',
-      });
-
-      setSuccessMessage(
-        `The salary payment for ${selectedEmployee.name} was saved successfully.`,
-      );
-
-      await Swal.fire({
-        icon: 'success',
-        title: 'Salary saved!',
-        text: `${selectedEmployee.name}'s salary payment was saved successfully.`,
-        timer: 1600,
-        showConfirmButton: false,
-      });
-    }
-
-    setEditingSalaryId(null);
-    setSelectedEmployeeId('');
-    setAmount('');
-    setDate(
-      new Date().toISOString().slice(0, 10),
-    );
-    setNotes('');
-  } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : editingSalaryId
-          ? 'Unable to update salary payment.'
-          : 'Unable to save salary payment.';
-
-    setErrorMessage(message);
-
-    await Swal.fire({
-      icon: 'error',
-      title: editingSalaryId
-        ? 'Update failed'
-        : 'Save failed',
-      text: message,
-      confirmButtonColor: '#900910',
-    });
-  } finally {
-    setIsSaving(false);
-  }
-};
-
-  const handleDelete = async (
-    salaryId: string,
-    employeeName: string,
-  ) => {
-    const confirmation = await Swal.fire({
-      icon: 'warning',
-      title: 'Delete salary record?',
-      text: `This will permanently delete ${employeeName}'s salary payment record.`,
-      showCancelButton: true,
-      confirmButtonText: 'Yes, delete',
-      cancelButtonText: 'Cancel',
-      reverseButtons: true,
-      focusCancel: true,
-      confirmButtonColor: '#dc2626',
-      cancelButtonColor: '#6b7280',
-    });
-
-    if (!confirmation.isConfirmed) return;
-
-    setErrorMessage('');
-    setSuccessMessage('');
-    setDeletingId(salaryId);
-
-    try {
-      await deleteSalary(salaryId);
-
-      setSuccessMessage(
-        'Salary payment record was deleted.',
-      );
-
-      await Swal.fire({
-        icon: 'success',
-        title: 'Deleted!',
-        text: `${employeeName}'s salary payment record was deleted successfully.`,
-        timer: 1600,
-        showConfirmButton: false,
-      });
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Unable to delete salary payment.';
-
-      setErrorMessage(message);
-
-      await Swal.fire({
-        icon: 'error',
-        title: 'Delete failed',
-        text: message,
-        confirmButtonColor: '#900910',
-      });
-    } finally {
-      setDeletingId(null);
+      doc.save(payment ? `salary-slip-${payment.id}.pdf` : `salary-report-${employee ? 'individual' : 'all'}.pdf`);
     }
   };
 
-  const filteredSalaries = useMemo(() => {
-    const cleanSearch =
-      search.trim().toLowerCase();
+  const excel = () => {
+    if (!allowed || !valid || !rows.length) return;
+    const book = XLSX.utils.book_new();
+    const sheet = XLSX.utils.json_to_sheet(rows.map(s => ({
+      Employee: s.employeeName, Date: s.date, Reference: s.id,
+      'Amount (LKR)': Number(s.amount), Notes: s.notes || '',
+    })));
+    XLSX.utils.sheet_add_aoa(sheet, [['Total paid', '', '', total]], { origin: -1 });
+    sheet['!cols'] = [{ wch: 28 }, { wch: 15 }, { wch: 42 }, { wch: 20 }, { wch: 45 }];
+    XLSX.utils.book_append_sheet(book, sheet, 'Salary payments');
+    XLSX.writeFile(book, `salary-report-${employee ? 'individual' : 'all'}.xlsx`);
+  };
 
-    return salaries.filter((salary) => {
-      const matchesSearch =
-        !cleanSearch ||
-        salary.employeeName
-          .toLowerCase()
-          .includes(cleanSearch) ||
-        salary.notes
-          ?.toLowerCase()
-          .includes(cleanSearch);
-
-      const matchesDate =
-        !dateFilter ||
-        salary.date === dateFilter;
-
-      return matchesSearch && matchesDate;
-    });
-  }, [salaries, search, dateFilter]);
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredSalaries.length / PAGE_SIZE),
-  );
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search, dateFilter]);
-
-  useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
-
-  const paginatedSalaries = useMemo(() => {
-    const start =
-      (currentPage - 1) * PAGE_SIZE;
-
-    return filteredSalaries.slice(
-      start,
-      start + PAGE_SIZE,
-    );
-  }, [filteredSalaries, currentPage]);
-
-  const startRow =
-    filteredSalaries.length === 0
-      ? 0
-      : (currentPage - 1) * PAGE_SIZE + 1;
-
-  const endRow = Math.min(
-    currentPage * PAGE_SIZE,
-    filteredSalaries.length,
-  );
+  if (!allowed) return <div className="p-6">Salary management requires online administrator access.</div>;
 
   return (
-    <div className="p-6 space-y-6 bg-[#FAF7F2] min-h-screen">
-      <div>
-        <h1 className="text-xl font-black text-gray-900 font-serif flex items-center gap-2">
-          <Wallet className="w-6 h-6 text-amber-600" />
-          Restaurant Staff Salary Ledger
-        </h1>
-
-        <p className="text-xs text-gray-500">
-          Record monthly salary disbursements,
-          staff advance payments, and view
-          transaction history
-        </p>
+    <div className="min-h-screen bg-[#FAF7F2]">
+      <div className="flex flex-wrap gap-2 px-6 pt-6">
+        <button type="button" className={btn + (tab === 'payments' ? active : '')} onClick={() => setTab('payments')}>Salary Payments</button>
+        <button type="button" className={btn + (tab === 'documents' ? active : '')} onClick={() => setTab('documents')}><FileText size={16} /> Documents & Reports</button>
       </div>
-
-      {errorMessage && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          {errorMessage}
-        </div>
-      )}
-
-      {successMessage && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-700">
-          <CircleCheckBig className="h-4 w-4 shrink-0" />
-          {successMessage}
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm h-fit space-y-4">
-          <h2 className="font-extrabold text-sm text-gray-900 font-serif flex items-center gap-1.5 pb-2 border-b border-gray-100">
-            <Banknote className="w-4 h-4 text-emerald-600" />
-           {editingSalaryId
-  ? 'Update Salary Payment'
-  : 'Record Salary Payment'}
-          </h2>
-
-          <form
-            onSubmit={handlePaySalary}
-            className="space-y-4"
-          >
-            <div>
-              <label className="text-xs font-bold block mb-1 text-gray-700">
-                Select Staff Member *
-              </label>
-
-              <select
-                value={selectedEmployeeId}
-                onChange={(event) =>
-                  setSelectedEmployeeId(
-                    event.target.value,
-                  )
-                }
-                required
-                disabled={
-                    employeesLoading ||
-                    isSaving ||
-                    Boolean(editingSalaryId)
-                  }
-                className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#900910] disabled:opacity-60"
-              >
-                <option value="">
-                  {employeesLoading
-                    ? 'Loading employees...'
-                    : 'Choose a staff member...'}
-                </option>
-
-                {activeEmployees.map((employee) => (
-                  <option
-                    key={employee.id}
-                    value={employee.id}
-                  >
-                    {employee.name} ({displayRole(employee.role)})
-                  </option>
-                ))}
+      <div hidden={tab !== 'payments'}><LegacySalaryView /></div>
+      {tab === 'documents' && (
+        <section className="space-y-5 p-6 text-gray-900">
+          <h1 className="font-serif text-xl font-black">Salary Documents & Reports</h1>
+          <div className="space-y-4 rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
+            <label className="block text-sm font-bold">
+              Employee
+              <select className={field} value={employee} onChange={e => setEmployee(e.target.value)}>
+                <option value="">All employees</option>
+                {people.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
               </select>
+            </label>
+            <div className="space-y-2">
+              <p className="text-sm font-bold">Report period</p>
+              <div className="flex flex-wrap gap-2">
+                {periods.map(p => <button key={p.value} type="button" aria-pressed={period === p.value} className={btn + (period === p.value ? active : '')} onClick={() => setPeriod(p.value)}>{p.label}</button>)}
+              </div>
             </div>
-
-            {selectedEmployee && (
-              <div className="grid grid-cols-2 gap-2 rounded-xl border border-amber-100 bg-amber-50/60 p-3 text-xs">
-                <div>
-                  <p className="text-gray-400">
-                    Employee
-                  </p>
-                  <p className="font-bold text-gray-800">
-                    {selectedEmployee.name}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-gray-400">
-                    Role
-                  </p>
-                  <p className="font-bold text-gray-800">
-                    {displayRole(selectedEmployee.role)}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-gray-400">
-                    Phone
-                  </p>
-                  <p className="font-bold text-gray-800">
-                    {selectedEmployee.phone || '—'}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-gray-400">
-                    Registered salary
-                  </p>
-                  <p className="font-bold text-emerald-700">
-                    {settings.currency}{' '}
-                    {selectedEmployee.salary.toLocaleString()}
-                  </p>
-                </div>
+            {period === 'custom' && (
+              <div className="grid gap-4 md:grid-cols-2">
+                <label className="text-sm font-bold">From date<input className={field} type="date" value={customFrom} onChange={e => setCustomFrom(e.target.value)} /></label>
+                <label className="text-sm font-bold">To date<input className={field} type="date" value={customTo} onChange={e => setCustomTo(e.target.value)} /></label>
               </div>
             )}
-
-            <div>
-              <label className="text-xs font-bold block mb-1 text-gray-700">
-                Salary Paid Amount ({settings.currency}) *
-              </label>
-
-              <input
-                type="number"
-                value={amount}
-                onChange={(event) =>
-                  setAmount(event.target.value)
-                }
-                required
-                min="1"
-                step="0.01"
-                disabled={!selectedEmployee || isSaving}
-                placeholder="e.g. 35000.00"
-                className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#900910] disabled:opacity-60"
-              />
+            {!valid && <p className="text-sm text-red-700">{loading ? 'Loading employee and salary records…' : !from || !to ? 'Select both dates.' : 'From date must not exceed to date.'}</p>}
+            <div className="rounded-xl bg-amber-50 p-4">
+              <p className="font-bold">{reportTitle}</p>
+              <p className="text-sm text-gray-600">{rangeLabel}</p>
+              <p className="mt-2 font-bold">{rows.length} {rows.length === 1 ? 'payment' : 'payments'} · LKR {money(total)}</p>
             </div>
-
-            <div>
-              <label className="text-xs font-bold block mb-1 text-gray-700">
-                Disbursement Date *
-              </label>
-
-              <input
-                type="date"
-                value={date}
-                onChange={(event) =>
-                  setDate(event.target.value)
-                }
-                required
-                disabled={isSaving}
-                className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#900910] text-gray-700 disabled:opacity-60"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-bold block mb-1 text-gray-700">
-                Payment Notes / Reference
-              </label>
-
-              <textarea
-                value={notes}
-                onChange={(event) =>
-                  setNotes(event.target.value)
-                }
-                placeholder="e.g. Monthly salary – Kitchen Staff"
-                rows={3}
-                disabled={isSaving}
-                className="w-full resize-none p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#900910] disabled:opacity-60"
-              />
-            </div>
-
-            <div className="flex gap-2">
-  {editingSalaryId && (
-    <button
-      type="button"
-      onClick={cancelEditing}
-      disabled={isSaving}
-      className="flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-extrabold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
-    >
-      <X className="w-4 h-4" />
-      Cancel
-    </button>
-  )}
-
-  <button
-    type="submit"
-    disabled={
-      !selectedEmployee ||
-      !amount ||
-      Number(amount) <= 0 ||
-      isSaving
-    }
-    className="flex-1 py-2.5 bg-[#900910] hover:bg-[#71070C] disabled:opacity-50 text-white font-extrabold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5"
-  >
-    {isSaving ? (
-      <>
-        <Loader2 className="w-4 h-4 animate-spin" />
-
-        {editingSalaryId
-          ? 'Updating...'
-          : 'Saving...'}
-      </>
-    ) : (
-      <>
-        <Check className="w-4 h-4" />
-
-        {editingSalaryId
-          ? 'Update Record'
-          : 'Save Record'}
-      </>
-    )}
-  </button>
-</div>
-          </form>
-        </div>
-
-        <div className="lg:col-span-2 bg-white rounded-2xl p-5 border border-gray-100 shadow-sm space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-gray-100">
-            <h2 className="font-extrabold text-sm text-gray-900 font-serif flex items-center gap-1.5">
-              <Calendar className="w-4 h-4 text-amber-600" />
-              Payment History Log
-            </h2>
-
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <input
-                type="date"
-                value={dateFilter}
-                onChange={(event) =>
-                  setDateFilter(event.target.value)
-                }
-                className="p-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 focus:outline-none"
-              />
-
-              {dateFilter && (
-                <button
-                  type="button"
-                  onClick={() => setDateFilter('')}
-                  className="px-2 py-1 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-xs font-bold"
-                >
-                  Clear
-                </button>
-              )}
-
-              <div className="relative w-full sm:w-60">
-                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(event) =>
-                    setSearch(event.target.value)
-                  }
-                  placeholder="Search staff member or payment reference..."
-                  className="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-1 focus:ring-[#900910]"
-                />
-              </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={btn + active} disabled={!valid || !rows.length} onClick={() => pdf(false)}><Download size={16} /> Download PDF</button>
+              <button type="button" className={btn} disabled={!valid || !rows.length} onClick={excel}>Export Excel</button>
+              <button type="button" className={btn} disabled={!valid || !rows.length} onClick={() => pdf(true)}><Printer size={16} /> Print report</button>
             </div>
           </div>
-
-          {salariesLoading ? (
-            <div className="flex min-h-64 items-center justify-center gap-2 text-xs font-semibold text-gray-500">
-              <Loader2 className="h-5 w-5 animate-spin text-amber-500" />
-              Loading payment history...
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-gray-100 text-gray-400 font-bold uppercase text-[10px]">
-                    <th className="py-2.5 px-3">
-                      Employee Name
-                    </th>
-                    <th className="py-2.5 px-3">
-                      Disbursement Date
-                    </th>
-                    <th className="py-2.5 px-3">
-                      Amount Paid
-                    </th>
-                    <th className="py-2.5 px-3">
-                      Reference / Notes
-                    </th>
-                    <th className="py-2.5 px-3 text-right">
-                      Actions
-                    </th>
+          <div className="overflow-x-auto rounded-2xl border border-amber-100 bg-white">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-amber-50"><tr>{['Employee', 'Date', 'Amount (LKR)', 'Notes', 'Salary slip'].map(h => <th className="p-3" key={h}>{h}</th>)}</tr></thead>
+              <tbody>
+                {valid && rows.map(s => (
+                  <tr key={s.id} className="border-t border-gray-100">
+                    <td className="p-3">{s.employeeName}</td>
+                    <td className="p-3">{s.date}</td>
+                    <td className="p-3">{money(s.amount)}</td>
+                    <td className="p-3">{s.notes || '—'}</td>
+                    <td className="p-3"><div className="flex gap-2">
+                      <button type="button" className={btn} title="Download salary slip" aria-label={`Download salary slip for ${s.employeeName}`} onClick={() => pdf(false, s)}><Download size={16} /></button>
+                      <button type="button" className={btn} title="Print salary slip" aria-label={`Print salary slip for ${s.employeeName}`} onClick={() => pdf(true, s)}><Printer size={16} /></button>
+                    </div></td>
                   </tr>
-                </thead>
-
-                <tbody className="divide-y divide-gray-50 font-medium">
-                  {paginatedSalaries.map(
-                    (salary) => (
-                      <tr
-                        key={salary.id}
-                        className="hover:bg-amber-50/30 transition-colors"
-                      >
-                        <td className="py-2.5 px-3">
-                          <div className="flex items-center gap-2">
-                            <div className="p-1.5 bg-amber-50 rounded-lg text-amber-700">
-                              <UserCheck className="w-4 h-4" />
-                            </div>
-
-                            <span className="font-bold text-gray-900">
-                              {salary.employeeName}
-                            </span>
-                          </div>
-                        </td>
-
-                        <td className="py-2.5 px-3 text-gray-600">
-                          {salary.date}
-                        </td>
-
-                        <td className="py-2.5 px-3 font-extrabold text-emerald-700 font-mono whitespace-nowrap">
-                          {settings.currency}{' '}
-                          {salary.amount.toLocaleString(
-                            undefined,
-                            {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            },
-                          )}
-                        </td>
-
-                        <td
-                          className="py-2.5 px-3 text-gray-500 max-w-50 truncate"
-                          title={salary.notes}
-                        >
-                          {salary.notes || '—'}
-                        </td>
-
-                        <td className="py-2.5 px-3">
-  <div className="flex items-center justify-end gap-1">
-    <button
-      type="button"
-      onClick={() =>
-        handleEditSalary(salary.id)
-      }
-      disabled={
-        isSaving ||
-        deletingId === salary.id
-      }
-      className="p-1.5 text-gray-400 hover:text-[#900910] rounded-lg hover:bg-amber-50 disabled:opacity-50"
-      title="Edit salary record"
-    >
-      <Pencil className="w-4 h-4" />
-    </button>
-
-    <button
-      type="button"
-      disabled={
-        deletingId === salary.id ||
-        isSaving
-      }
-      onClick={() =>
-        void handleDelete(
-          salary.id,
-          salary.employeeName,
-        )
-      }
-      className="p-1.5 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 disabled:opacity-50"
-      title="Delete salary record"
-    >
-      {deletingId === salary.id ? (
-        <Loader2 className="w-4 h-4 animate-spin" />
-      ) : (
-        <Trash2 className="w-4 h-4" />
+                ))}
+                {(!valid || !rows.length) && <tr><td colSpan={5} className="p-4 text-gray-500">{loading ? 'Loading records…' : !valid ? 'Select a valid date range.' : 'No salary records found for this selection.'}</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
-    </button>
-  </div>
-</td>
-                      </tr>
-                    ),
-                  )}
-
-                  {filteredSalaries.length === 0 && (
-                    <tr>
-                      <td
-                        colSpan={5}
-                        className="text-center py-12 text-gray-400"
-                      >
-                        No salary payment history found
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {!salariesLoading && filteredSalaries.length > 0 && (
-            <div className="flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-[11px] font-semibold text-gray-500">
-                Showing{' '}
-                <span className="font-black text-gray-800">
-                  {startRow}-{endRow}
-                </span>{' '}
-                of{' '}
-                <span className="font-black text-gray-800">
-                  {filteredSalaries.length}
-                </span>{' '}
-                salary records · 10 per page
-              </p>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((page) =>
-                      Math.max(1, page - 1),
-                    )
-                  }
-                  disabled={currentPage === 1}
-                  className="flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-[11px] font-bold text-gray-600 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  Previous
-                </button>
-
-                <span className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] font-black text-amber-800">
-                  Page {currentPage} / {totalPages}
-                </span>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((page) =>
-                      Math.min(
-                        totalPages,
-                        page + 1,
-                      ),
-                    )
-                  }
-                  disabled={currentPage === totalPages}
-                  className="flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-[11px] font-bold text-gray-600 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Next
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    void refreshSalaries().catch(
-                      async (error) => {
-                        const message =
-                          error instanceof Error
-                            ? error.message
-                            : 'Unable to refresh history.';
-
-                        setErrorMessage(message);
-
-                        await Swal.fire({
-                          icon: 'error',
-                          title: 'Refresh failed',
-                          text: message,
-                          confirmButtonColor: '#900910',
-                        });
-                      },
-                    )
-                  }
-                  className="font-bold text-amber-700 hover:text-amber-800"
-                >
-                  Refresh history
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
     </div>
   );
 };
