@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  Trash2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -50,6 +51,7 @@ export const EmployeesView: React.FC = () => {
   addEmployee,
   updateEmployee,
   setEmployeeStatus,
+  deleteEmployee,
 } = useApp();
 
 const [userType, setUserType] =
@@ -605,6 +607,18 @@ const handleStatusChange = async (
   }
 };
 
+  const handleDelete = async (emp: Employee) => {
+    const result = await Swal.fire({ icon: "warning", title: "Permanently delete staff?", text: `Delete ${emp.name}? This cannot be undone.`, showCancelButton: true, focusCancel: true, confirmButtonColor: "#dc2626", confirmButtonText: "Delete" });
+    if (!result.isConfirmed) return;
+    setStatusUpdatingId(emp.id);
+    try {
+      await deleteEmployee(emp.id);
+      await Swal.fire({ icon: "success", title: "Staff deleted", timer: 1500, showConfirmButton: false });
+    } catch (error) {
+      await Swal.fire({ icon: "error", title: "Delete failed", text: error instanceof Error ? error.message : "Unable to delete staff." });
+    } finally { setStatusUpdatingId(null); }
+  };
+
   const paginatedEmployees = useMemo(() => {
     const start =
       (currentPage - 1) * PAGE_SIZE;
@@ -782,6 +796,7 @@ const handleStatusChange = async (
         <UserRoundCheck className="w-4 h-4" />
       )}
     </button>
+    <button type="button" title="Delete inactive staff without POS access" aria-label="Delete staff" disabled={statusUpdatingId !== null || emp.status !== "Inactive" || emp.userType !== "Normal" || emp.role === "Admin"} onClick={() => void handleDelete(emp)} className="p-1.5 rounded-lg text-gray-500 hover:text-red-600 hover:bg-red-50 disabled:opacity-30"><Trash2 className="w-4 h-4" /></button>
   </div>
 </td>
                 </tr>

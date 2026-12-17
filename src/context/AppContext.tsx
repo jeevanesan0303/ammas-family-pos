@@ -298,6 +298,8 @@ interface AppContextType {
   employee: UpdateEmployeeInput,
 ) => Promise<UpdateEmployeeResult>;
 
+deleteEmployee: (id: string) => Promise<void>;
+
 setEmployeeStatus: (
   id: string,
   status: Employee['status'],
@@ -1876,6 +1878,12 @@ const deleteCategory = async (
   return result;
 };
 
+const deleteEmployee = async (id: string): Promise<void> => {
+  if (offlineMode) throw new Error("Staff deletion requires an online connection.");
+  await employeeService.remove(id);
+  setEmployees(previous => previous.filter(member => member.id !== id));
+};
+
 const setEmployeeStatus = async (
   id: string,
   status: Employee['status'],
@@ -2116,7 +2124,9 @@ const changeAdminPassword = async (
     newPassword: string;
   },
 ): Promise<void> => {
+  if (offlineMode) throw new Error("Password changes require an online connection.");
   await authService.changePassword(input);
+  await logout();
 };
 
 const changeAdminEmail = async (
@@ -2490,6 +2500,7 @@ useEffect(() => {
       addEmployee,
       updateEmployee,
       setEmployeeStatus,
+      deleteEmployee,
 
       // Expense functions
 expensesLoading,

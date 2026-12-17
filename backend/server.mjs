@@ -156,7 +156,8 @@ async function manage(
       'create',
       'update',
       'status',
-      'permissions'
+      'permissions',
+      'delete'
     ].includes(action)
   ) {
     invalid('Invalid staff action.');
@@ -193,6 +194,14 @@ async function manage(
     invalid(
       'Do not edit the signed-in or primary admin here.'
     );
+  }
+
+  if (action === 'delete') {
+    if (old.status !== 'Inactive' || old.user_type !== 'Normal' || old.auth_user_id || old.role === 'Admin') {
+      invalid('Only inactive non-admin staff without a linked login can be permanently deleted.');
+    }
+    await remote('/rest/v1/rpc/amma_delete_inactive_staff', 'POST', { p_id: id });
+    return { ok: true };
   }
 
   const type = old
@@ -798,7 +807,6 @@ if (path === '/api/collections/employees') {
 if (
   (
     path === '/api/admin/migrate' ||
-    path === '/api/auth/password' ||
     path === '/api/auth/email'
   ) &&
   mail(user.email) !== admin
@@ -885,9 +893,12 @@ if (
  }
  if(path==='/api/admin/migrate'&&method==='POST'){const rows=await remote('/rest/v1/amma_pos_collections?select=name,value');const done=[];for(const k of ['categories','customers','suppliers','products','inventory_items','offers','combos','orders','expenses','salaries','inventory_movements','sales_sessions','store_settings']){const r=rows.find(x=>x.name===k);if(r){await save(remote,k,r.value,user);done.push(k);}}return send(200,{done});}
  if(path==='/api/auth/password'&&method==='POST'){
+ if(user.role !== 'Admin') return send(403,{error:'Administrator access required'});
+ if(typeof body.currentPassword !== 'string' || !body.currentPassword) return send(400,{error:'Current password required'});
  if(typeof body.newPassword!=='string'||body.newPassword.length<12)return send(400,{error:'Password must have 12+ characters'});
- let auth;try{auth=await remote('/auth/v1/token?grant_type=password','POST',{email:admin,password:body.currentPassword});}catch(e){if([400,401,422].includes(e.status))return send(400,{error:'Incorrect current password'});throw e;}
- await remote('/auth/v1/user','PUT',{password:body.newPassword},auth.access_token);sessions.clear();res.setHeader('Set-Cookie',cookie('',0));return send(200,{ok:true});}
+ let auth;try{auth=await remote('/auth/v1/token?grant_type=password','POST',{email:user.email,password:body.currentPassword});}catch(e){if([400,401,422].includes(e.status))return send(400,{error:'Incorrect current password'});throw e;}
+ if(auth.user?.id !== user.id) return send(403,{error:'Account verification failed'});
+ await remote('/auth/v1/user','PUT',{password:body.newPassword},auth.access_token);for(const [sessionToken, session] of sessions) { if(session.user.id === user.id) sessions.delete(sessionToken); };res.setHeader('Set-Cookie',cookie('',0));return send(200,{ok:true});}
  if(path==='/api/auth/email')return send(400,{error:'Change admin email in Supabase Auth and backend .env, then restart'});
  const k=path.match(/^\/api\/collections\/([a-z_]+)$/)?.[1];if(!keys.has(k))return send(404,{error:'Not found'});
  if(method==='GET'){const rows=await remote('/rest/v1/amma_pos_collections?select=value&name=eq.'+k);return send(200,rows[0]?.value??null);}

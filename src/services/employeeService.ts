@@ -36,6 +36,10 @@ function request<T>(
 
 export const employeeService = {
 
+  async remove(id: string): Promise<void> {
+    await request<{ ok: boolean }>('delete', id);
+  },
+
   // GET ALL STAFF
 
   async getAll(): Promise<Employee[]> {

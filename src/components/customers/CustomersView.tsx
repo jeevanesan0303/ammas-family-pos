@@ -464,7 +464,7 @@ export const CustomersView: React.FC = () => {
             <tbody className="divide-y divide-gray-50 font-medium">
               {paginatedCustomers.map((c) => (
                 <tr key={c.id} className="hover:bg-amber-50/30 transition-colors">
-                  <td className="py-3 px-3 font-mono text-gray-500">{c.id}</td>
+                  <td className="py-3 px-3 font-mono text-gray-500" title={c.id}>{`CUST-${c.id.replace(/^cust-/i, "").slice(0, 8).toUpperCase()}`}</td>
                   <td className="py-3 px-3">
                     <div className="flex items-center gap-2.5">
                       <CustomerAvatar name={c.name} photo={c.photo} />

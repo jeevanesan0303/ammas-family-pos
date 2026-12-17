@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { 
   Settings, Save, Printer, Shield, Award, Layers,
   ShoppingBag, Tag, ClipboardList, Package, Users, BarChart3, FileText,
-  Truck, Receipt, Leaf, Sun, Moon, MonitorCog
+  Truck, Receipt, Leaf, Sun, Moon, MonitorCog, Eye, EyeOff
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -72,6 +72,7 @@ export const SettingsView: React.FC = () => {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordVisibility, setPasswordVisibility] = useState([false, false, false]);
   const [passwordError, setPasswordError] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState('');
 
@@ -79,6 +80,7 @@ export const SettingsView: React.FC = () => {
   event: React.FormEvent<HTMLFormElement>,
 ): Promise<void> => {
   event.preventDefault();
+  if (isChangingPassword) return;
 
   setPasswordError('');
   setPasswordSuccess('');
@@ -90,9 +92,9 @@ export const SettingsView: React.FC = () => {
     return;
   }
 
-  if (newPassword.length < 8) {
+  if (newPassword.length < 12) {
     setPasswordError(
-      'The new password must contain at least 8 characters.',
+      'The new password must contain at least 12 characters.',
     );
     return;
   }
@@ -828,7 +830,7 @@ const [settingsSuccess, setSettingsSuccess] =
             {currentUser?.role === 'Admin' && (
               <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-2xs space-y-4">
                 <h3 className="font-extrabold text-sm text-gray-900 font-serif border-b pb-2 flex items-center gap-1.5">
-                  <Shield className="w-4 h-4 text-emerald-600" /> Change Administrator Password
+                  <Shield className="w-4 h-4 text-emerald-600" /> Change Your Password
                 </h3>
 
                 {passwordError && (
@@ -846,38 +848,50 @@ const [settingsSuccess, setSettingsSuccess] =
                 <form onSubmit={handleChangePassword} className="space-y-3 max-w-md">
                   <div>
                     <label className="text-xs font-bold text-gray-700 block mb-1">Current Password *</label>
-                    <input
-                      type="password"
+                    <div className="relative">
+<input
+                      type={passwordVisibility[0] ? "text" : "password"}
+                      autoComplete="current-password"
                       required
-                      placeholder="••••••••"
+                      placeholder="Enter password"
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
-                      className="w-full p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-[#900910]"
+                      className="w-full p-2 pr-10 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-[#900910]"
                     />
+<button type="button" aria-label={passwordVisibility[0] ? "Hide password" : "Show password"} aria-pressed={passwordVisibility[0]} onClick={() => setPasswordVisibility(old => old.map((value, index) => index === 0 ? !value : value))} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-500">{passwordVisibility[0] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
+</div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-bold text-gray-700 block mb-1">New Password *</label>
-                      <input
-                        type="password"
+                      <div className="relative">
+<input
+                        type={passwordVisibility[1] ? "text" : "password"}
+                      autoComplete="new-password"
                         required
-                        placeholder="••••••••"
+                        placeholder="Enter password"
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        className="w-full p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-[#900910]"
+                        className="w-full p-2 pr-10 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-[#900910]"
                       />
+<button type="button" aria-label={passwordVisibility[1] ? "Hide password" : "Show password"} aria-pressed={passwordVisibility[1]} onClick={() => setPasswordVisibility(old => old.map((value, index) => index === 1 ? !value : value))} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-500">{passwordVisibility[1] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
+</div>
                     </div>
                     <div>
                       <label className="text-xs font-bold text-gray-700 block mb-1">Confirm New Password *</label>
-                      <input
-                        type="password"
+                      <div className="relative">
+<input
+                        type={passwordVisibility[2] ? "text" : "password"}
+                      autoComplete="new-password"
                         required
-                        placeholder="••••••••"
+                        placeholder="Enter password"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="w-full p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-[#900910]"
+                        className="w-full p-2 pr-10 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-[#900910]"
                       />
+<button type="button" aria-label={passwordVisibility[2] ? "Hide password" : "Show password"} aria-pressed={passwordVisibility[2]} onClick={() => setPasswordVisibility(old => old.map((value, index) => index === 2 ? !value : value))} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-500">{passwordVisibility[2] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
+</div>
                     </div>
                   </div>
 
