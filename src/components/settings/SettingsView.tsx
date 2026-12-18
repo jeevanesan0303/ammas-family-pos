@@ -858,7 +858,7 @@ const [settingsSuccess, setSettingsSuccess] =
                       onChange={(e) => setCurrentPassword(e.target.value)}
                       className="w-full p-2 pr-10 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-[#900910]"
                     />
-<button type="button" aria-label={passwordVisibility[0] ? "Hide password" : "Show password"} aria-pressed={passwordVisibility[0]} onClick={() => setPasswordVisibility(old => old.map((value, index) => index === 0 ? !value : value))} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-500">{passwordVisibility[0] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
+<button type="button" aria-label={passwordVisibility[0] ? "Hide password" : "Show password"} aria-pressed={passwordVisibility[0]} onClick={() => setPasswordVisibility(old => old.map((value, index) => index === 0 ? !value : value))} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-500">{passwordVisibility[0] ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}</button>
 </div>
                   </div>
 
@@ -875,7 +875,7 @@ const [settingsSuccess, setSettingsSuccess] =
                         onChange={(e) => setNewPassword(e.target.value)}
                         className="w-full p-2 pr-10 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-[#900910]"
                       />
-<button type="button" aria-label={passwordVisibility[1] ? "Hide password" : "Show password"} aria-pressed={passwordVisibility[1]} onClick={() => setPasswordVisibility(old => old.map((value, index) => index === 1 ? !value : value))} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-500">{passwordVisibility[1] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
+<button type="button" aria-label={passwordVisibility[1] ? "Hide password" : "Show password"} aria-pressed={passwordVisibility[1]} onClick={() => setPasswordVisibility(old => old.map((value, index) => index === 1 ? !value : value))} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-500">{passwordVisibility[1] ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}</button>
 </div>
                     </div>
                     <div>
@@ -890,7 +890,7 @@ const [settingsSuccess, setSettingsSuccess] =
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         className="w-full p-2 pr-10 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-[#900910]"
                       />
-<button type="button" aria-label={passwordVisibility[2] ? "Hide password" : "Show password"} aria-pressed={passwordVisibility[2]} onClick={() => setPasswordVisibility(old => old.map((value, index) => index === 2 ? !value : value))} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-500">{passwordVisibility[2] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
+<button type="button" aria-label={passwordVisibility[2] ? "Hide password" : "Show password"} aria-pressed={passwordVisibility[2]} onClick={() => setPasswordVisibility(old => old.map((value, index) => index === 2 ? !value : value))} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-500">{passwordVisibility[2] ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}</button>
 </div>
                     </div>
                   </div>
